@@ -1,0 +1,386 @@
+import assert from 'node:assert/strict';
+import { readFile, mkdir } from 'node:fs/promises';
+import { performance } from 'node:perf_hooks';
+import * as playwright from 'playwright';
+import { initialWorkspace, newBoard, newCard, newRow, STORAGE_KEY } from '../model.mjs';
+
+const engine = process.env.MARGIN_BROWSER || 'chromium';
+const url = process.env.MARGIN_TEST_URL || 'http://127.0.0.1:4173/';
+const browser = await playwright[engine].launch();
+const errors = [];
+await mkdir('.qa', { recursive: true });
+async function open(workspace = initialWorkspace(), options = {}) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce', ...options });
+  await context.addInitScript(({ workspace, key }) => { if (location.protocol.startsWith('http') && !localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(workspace)); }, { workspace, key: STORAGE_KEY });
+  context.on('page', page => {
+    page.setDefaultTimeout(12000);
+    page.on('pageerror', error => errors.push(error.message));
+  });
+  const page = await context.newPage();
+  await page.goto(url);
+  await page.evaluate(() => document.fonts.ready);
+  return { context, page };
+}
+const card = page => page.locator('.calculator').first();
+const stored = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), STORAGE_KEY);
+async function waitSaved(page) { await page.waitForFunction(() => document.querySelector('#save-status').textContent.includes('All changes saved')); }
+async function check(name, test) {
+  if (process.env.MARGIN_CHECK_FILTER && !name.includes(process.env.MARGIN_CHECK_FILTER)) return;
+  await test(); console.log(`PASS [${engine}] ${name}`);
+}
+async function selectFormat(page, locale) {
+  await page.locator('[data-action="input-format"]').click();
+  await page.locator(`[data-action="set-input-format"][data-locale="${locale}"]`).click();
+}
+async function importFile(page, buffer, restore = false) {
+  if (restore) {
+    await page.locator('[data-action="export-menu"]').click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.locator('[data-action="restore-backup"]').click();
+    await (await chooser).setFiles({ name: 'margin-backup.json', mimeType: 'application/json', buffer });
+  } else await page.locator('#import-file').setInputFiles({ name: 'margin-backup.json', mimeType: 'application/json', buffer });
+}
+async function blockWorkspaceWrites(page) {
+  await page.evaluate(key => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name === key) throw new DOMException('Storage full', 'QuotaExceededError');
+      return write.call(this, name, value);
+    };
+    window.allowWrites = () => { Storage.prototype.setItem = write; };
+  }, STORAGE_KEY);
+}
+try {
+  await check('number syntax converts safely, stays independent of language, and preserves full precision', async () => {
+    const workspace = initialWorkspace();
+    workspace.boards[0].cards = [newCard({ rows: [newRow('=', '1,234.56')] })];
+    const { context, page } = await open(workspace);
+    await selectFormat(page, 'pt-BR');
+    assert.equal(await card(page).locator('.expression-input').inputValue(), '1.234,56');
+    assert.equal(await card(page).locator('.total-value').textContent(), '1.234,56');
+    await card(page).locator('.expression-input').fill('1.234');
+    assert.equal(await card(page).locator('.total-value').textContent(), '1.234');
+    await page.locator('[data-action="language-menu"]').click();
+    await page.locator('[data-action="set-language"][data-language="pt-BR"]').click();
+    assert.equal(await card(page).locator('.expression-input').inputValue(), '1.234');
+    assert.equal(await card(page).locator('.total-value').textContent(), '1.234');
+    await card(page).locator('.expression-input').fill('123456789012345');
+    assert.equal(await card(page).locator('.total-value').textContent(), '123.456.789.012.345');
+    assert.match(await card(page).locator('.total-value').getAttribute('title'), /123456789012345$/);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async value => { window.copiedTotal = value; } } }));
+    await card(page).locator('.copy-total').click();
+    assert.equal(await page.evaluate(() => window.copiedTotal), '123456789012345');
+    await card(page).locator('.expression-input').fill('1,5 +');
+    await selectFormat(page, 'en-US');
+    assert.equal(await card(page).locator('.expression-input').inputValue(), '1.5 +');
+    assert.match(await page.locator('#toast').textContent(), /Formato.*alterado/);
+    await page.locator('#board-title').fill('');
+    assert.equal(await page.locator('#breadcrumb-title').textContent(), 'Quadro sem título');
+    await context.close();
+  });
+
+  await check('copied decimal totals paste into the same board through every clipboard path', async () => {
+    const workspace = initialWorkspace();
+    const board = workspace.boards[0];
+    board.inputLocale = 'pt-BR';
+    board.cards = [newCard({ rows: [newRow('=', '1,234')] }), newCard({ x: 380, rows: [newRow('=', '')] })];
+    const { context, page } = await open(workspace);
+    const copy = card(page).locator('.copy-total');
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async number => { window.copied = number; } } }));
+    await copy.click();
+    assert.equal(await page.evaluate(() => window.copied), '1,234');
+    const destination = page.locator('.calculator').nth(1);
+    await destination.locator('.expression-input').fill(await page.evaluate(() => window.copied));
+    assert.equal(await destination.locator('.total-value').textContent(), '1,234');
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+      document.execCommand = () => { window.legacyCopy = document.activeElement.value; return true; };
+    });
+    await copy.click();
+    assert.equal(await page.evaluate(() => window.legacyCopy), '1,234');
+    await page.evaluate(() => { document.execCommand = () => false; });
+    await copy.click();
+    assert.equal(await page.getByLabel('Total to copy').inputValue(), '1,234');
+    await context.close();
+  });
+
+  await check('idle tabs follow saved edits and cannot overwrite them on navigation', async () => {
+    const { context, page } = await open();
+    const second = await context.newPage(); await second.goto(url);
+    await page.locator('#board-description').fill('The newest saved description');
+    await waitSaved(page);
+    await second.waitForFunction(() => document.querySelector('#board-description').value === 'The newest saved description');
+    await second.goto('about:blank');
+    assert.equal((await stored(page)).boards[0].description, 'The newest saved description');
+    assert.equal(await page.locator('#sync-notice').isVisible(), false);
+    await context.close();
+  });
+
+  await check('simultaneous edits pause safely and Keep both preserves both versions', async () => {
+    const { context, page } = await open();
+    const second = await context.newPage(); await second.goto(url);
+    // Hold the write lock until both tabs have pending changes.
+    await page.evaluate(key => { window.writeGate = navigator.locks.request(`${key}.write`, () => new Promise(resolve => { window.releaseWriteGate = resolve; })); }, STORAGE_KEY);
+    await page.waitForFunction(() => Boolean(window.releaseWriteGate));
+    await page.locator('#board-description').fill('Version from A');
+    await second.locator('#board-description').fill('Version from B');
+    await page.waitForTimeout(450);
+    await page.evaluate(() => window.releaseWriteGate());
+    await page.waitForFunction(key => ['Version from A', 'Version from B'].includes(JSON.parse(localStorage.getItem(key)).boards[0].description), STORAGE_KEY);
+    const winner = (await stored(page)).boards[0].description;
+    const losing = winner === 'Version from A' ? second : page;
+    await losing.locator('#sync-notice').waitFor();
+    assert.equal(await losing.locator('#board-description').inputValue(), winner === 'Version from A' ? 'Version from B' : 'Version from A');
+    await losing.locator('[data-action="review-storage"]').click();
+    await blockWorkspaceWrites(losing);
+    await losing.locator('[data-action="keep-both"]').click();
+    await losing.waitForFunction(() => document.querySelector('#save-status').dataset.phase === 'warning' && document.querySelector('#toast').textContent.includes('storage is unavailable'));
+    assert.equal((await stored(losing)).boards.length, 1);
+    assert.equal(await losing.locator('#board-description').inputValue(), winner === 'Version from A' ? 'Version from B' : 'Version from A');
+    assert.equal(await losing.locator('#sync-notice').isVisible(), true);
+    await losing.evaluate(() => window.allowWrites());
+    await losing.locator('[data-action="keep-both"]').click();
+    await losing.waitForFunction(key => JSON.parse(localStorage.getItem(key)).boards.length === 2, STORAGE_KEY);
+    assert.deepEqual((await stored(losing)).boards.map(board => board.description).sort(), ['Version from A', 'Version from B']);
+    assert.equal(await losing.locator('#sync-notice').isVisible(), false);
+    await context.close();
+  });
+
+  await check('tabs remember separate boards, accept updates while focused, and save independent edits', async () => {
+    const workspace = initialWorkspace();
+    workspace.boards.push(newBoard('Travel'));
+    const { context, page } = await open(workspace);
+    const second = await context.newPage(); await second.goto(url);
+    const focused = card(page).locator('.expression-input').first();
+    await focused.focus();
+    await focused.evaluate(node => node.setSelectionRange(1, 2));
+    await second.locator('#board-description').fill('Updated in another tab');
+    await waitSaved(second);
+    await page.waitForFunction(() => document.querySelector('#board-description').value === 'Updated in another tab');
+    assert.deepEqual(await focused.evaluate(node => [node === document.activeElement, node.selectionStart, node.selectionEnd]), [true, 1, 2]);
+    const beforeNavigation = await stored(second);
+    await second.locator('.board-nav').nth(1).click(); await waitSaved(second);
+    assert.deepEqual(await stored(second), beforeNavigation);
+    assert.equal(await page.locator('#board-title').inputValue(), 'My scratchpad');
+    await second.reload();
+    assert.equal(await second.locator('#board-title').inputValue(), 'Travel');
+    await page.evaluate(key => { navigator.locks.request(key + '.write', () => new Promise(resolve => { window.unlock = resolve; })); }, STORAGE_KEY);
+    await page.waitForFunction(() => Boolean(window.unlock));
+    await page.locator('#board-description').fill('Monthly plans');
+    await second.locator('#board-description').fill('Travel plans');
+    await page.evaluate(() => window.unlock());
+    await page.waitForFunction(key => {
+      const { boards } = JSON.parse(localStorage.getItem(key));
+      return boards[0].description === 'Monthly plans' && boards[1].description === 'Travel plans';
+    }, STORAGE_KEY);
+    for (const tab of [page, second]) assert.equal(await tab.locator('#sync-notice').isVisible(), false);
+    assert.equal(await page.locator('#board-title').inputValue(), 'My scratchpad');
+    assert.equal(await second.locator('#board-title').inputValue(), 'Travel');
+    await context.close();
+  });
+
+  await check('a reload before debounce preserves a recoverable private draft', async () => {
+    const { context, page } = await open();
+    // Preserve a pending edit before the normal debounce publishes it.
+    await page.evaluate(() => {
+      const input = document.querySelector('#board-description');
+      input.value = 'Recover this exact edit';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      window.dispatchEvent(new PageTransitionEvent('pagehide'));
+    });
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector('#board-description')?.value === 'Recover this exact edit' || !document.querySelector('#sync-notice')?.hidden);
+    if (await page.locator('#board-description').inputValue() !== 'Recover this exact edit') {
+      await page.locator('[data-action="review-storage"]').click();
+      await page.locator('[data-action="confirm-restore"]').click();
+      await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).boards[0].description === 'Recover this exact edit', STORAGE_KEY);
+    }
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).boards[0].description === 'Recover this exact edit', STORAGE_KEY);
+    assert.equal(await page.locator('#board-description').inputValue(), 'Recover this exact edit');
+    await context.close();
+  });
+
+  await check('large exports import successfully and a 50-board backup restores with undo', async () => {
+    const workspace = initialWorkspace();
+    workspace.boards[0].cards = Array.from({ length: 22 }, () => newCard({ rows: Array.from({ length: 200 }, () => newRow('+', '1', 'A'.repeat(300))) }));
+    workspace.boards.push(newBoard('Small active board')); workspace.boards[1].cards.push(newCard());
+    workspace.activeBoardId = workspace.boards[1].id;
+    const source = await open(workspace);
+    await source.page.locator('[data-action="export-menu"]').click();
+    const download = source.page.waitForEvent('download');
+    await source.page.locator('#popover [data-action="export"]').click();
+    const bytes = await readFile(await (await download).path());
+    assert.ok(bytes.length > 2 * 1024 * 1024);
+    const target = await open();
+    await importFile(target.page, bytes);
+    await target.page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).boards.length === 3, STORAGE_KEY);
+    assert.equal((await stored(target.page)).boards[1].cards[21].rows[199].annotation.length, 300);
+    const full = initialWorkspace();
+    full.boards.push(...Array.from({ length: 49 }, (_, index) => newBoard(`Backup ${index}`)));
+    await importFile(target.page, Buffer.from(JSON.stringify(full)), true);
+    await target.page.locator('[data-action="confirm-restore"]').click();
+    await target.page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).boards.length === 50, STORAGE_KEY);
+    await target.page.locator('[data-action="board-menu"]').click();
+    await target.page.locator('#popover [data-action="undo"]').click();
+    await target.page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).boards.length === 3, STORAGE_KEY);
+    await source.context.close(); await target.context.close();
+  });
+
+  await check('wrapped notes remain visible in resized, printed, and mobile layouts; mobile navigation traps focus', async () => {
+    const workspace = initialWorkspace(); workspace.boards[0].cards.splice(1);
+    workspace.boards[0].cards[0].rows[0].annotation = 'A longer explanation that should wrap naturally, with every word readable without widening this calculator.';
+    const { context, page } = await open(workspace);
+    const note = card(page).locator('.annotation-input').first();
+    assert.ok(await note.evaluate(node => node.clientHeight >= node.scrollHeight - 1));
+    const numberPosition = await card(page).locator('.expression-cell').first().boundingBox();
+    const notePosition = await note.boundingBox();
+    assert.ok(Math.abs(numberPosition.y - notePosition.y) <= 1, 'Numbers align with the start of wrapped notes');
+    const handle = card(page).locator('.resize-handle');
+    await handle.focus(); await handle.press('Shift+ArrowRight');
+    assert.ok(await note.evaluate(node => node.clientHeight >= node.scrollHeight - 1));
+    await page.emulateMedia({ media: 'print' });
+    assert.ok(await note.evaluate(node => node.clientHeight >= node.scrollHeight - 1));
+    await page.emulateMedia({ media: 'screen' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => { const node = document.querySelector('.annotation-input'); return node.clientHeight >= node.scrollHeight - 1; });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    assert.ok(await note.evaluate(node => node.clientHeight >= node.scrollHeight - 1));
+    await page.locator('[data-action="toggle-sidebar"]').click();
+    assert.equal(await page.locator('#main').evaluate(node => node.inert), true);
+    await page.locator('.help-button').focus(); await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.querySelector('#sidebar').contains(document.activeElement)), true);
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await page.evaluate(() => document.querySelector('#sidebar').contains(document.activeElement)), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#main').evaluate(node => node.inert), false);
+    if (engine === 'chromium') await page.screenshot({ path: '.qa/improvements-mobile.png' });
+    await context.close();
+  });
+
+  await check('first pointer interactions have consistent focus styling and the compact shell has no placeholder', async () => {
+    const workspace = initialWorkspace(); workspace.boards[0].cards.splice(1);
+    const { context, page } = await open(workspace);
+    assert.equal(await page.getByText('Make room for another idea', { exact: true }).count(), 0);
+    assert.equal((await page.locator('.topbar').boundingBox()).height, 40);
+    const sidebar = await page.locator('#sidebar').boundingBox(), doodle = await page.locator('.desk-doodle').boundingBox();
+    assert.ok(Math.abs(sidebar.x + sidebar.width / 2 - doodle.x - doodle.width / 2) < 1);
+    for (const selector of ['.resize-handle', '.drag-handle', '.resize-handle', '.drag-handle']) {
+      const handle = card(page).locator(selector), box = await handle.boundingBox();
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 15, y + 10, { steps: 3 });
+      assert.equal(await handle.evaluate(node => getComputedStyle(node).outlineStyle), 'none');
+      assert.equal(await card(page).evaluate(node => getComputedStyle(node).outlineStyle), 'none');
+      await page.mouse.up();
+    }
+    await card(page).locator('.drag-handle').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator(':focus').evaluate(node => getComputedStyle(node).outlineStyle), 'solid');
+    if (engine === 'chromium') await page.screenshot({ path: '.qa/improvements-resized.png' });
+    await context.close();
+  });
+
+  await check('failed writes stay visibly unsaved and preserve the previous saved workspace', async () => {
+    const { context, page } = await open();
+    const original = (await stored(page)).boards[0].description;
+    await blockWorkspaceWrites(page);
+    await page.locator('#board-description').fill('Still available in this session');
+    await page.waitForFunction(() => document.querySelector('#save-status').textContent.includes('Not saved'));
+    assert.match(await page.locator('#toast').textContent(), /storage is unavailable/);
+    assert.equal((await stored(page)).boards[0].description, original);
+    assert.equal(await page.locator('#board-description').inputValue(), 'Still available in this session');
+    await page.locator('[data-action="export-menu"]').click();
+    const download = page.waitForEvent('download');
+    await page.locator('#popover [data-action="export"]').click();
+    const backup = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+    assert.equal(backup.boards[0].description, 'Still available in this session');
+    await context.close();
+  });
+
+  await check('failed restores leave the visible workspace, disk, and redo history intact and can be retried', async () => {
+    const { context, page } = await open();
+    await page.locator('#board-title').fill('Title to redo');
+    const historyAction = async action => {
+      await page.locator('[data-action="board-menu"]').click();
+      await page.locator('#popover [data-action="' + action + '"]').click();
+      await waitSaved(page);
+    };
+    await historyAction('undo');
+    const original = await stored(page);
+    const backup = initialWorkspace(); backup.boards[0].title = 'Restored title';
+    const file = Buffer.from(JSON.stringify(backup));
+    await importFile(page, file, true);
+    await blockWorkspaceWrites(page);
+    await page.locator('[data-action="confirm-restore"]').click();
+    await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('storage is unavailable'));
+    assert.equal(await page.locator('#board-title').inputValue(), original.boards[0].title);
+    assert.deepEqual(await stored(page), original);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(await page.locator('#board-title').inputValue(), original.boards[0].title);
+    await page.evaluate(() => window.allowWrites());
+    await historyAction('redo');
+    assert.equal(await page.locator('#board-title').inputValue(), 'Title to redo');
+    await importFile(page, file, true);
+    await page.locator('[data-action="confirm-restore"]').click();
+    await page.waitForFunction(() => document.querySelector('#board-title').value === 'Restored title');
+    assert.equal((await stored(page)).boards[0].title, 'Restored title');
+    await historyAction('undo');
+    assert.equal(await page.locator('#board-title').inputValue(), 'Title to redo');
+    await context.close();
+  });
+
+  await check('canceling a queued restore and reviewing a newer save never overwrite the active workspace', async () => {
+    const { context, page } = await open();
+    const second = await context.newPage(); await second.goto(url);
+    const backup = initialWorkspace(); backup.boards[0].title = 'Backup';
+    const file = Buffer.from(JSON.stringify(backup));
+    await importFile(page, file, true);
+    await page.evaluate(key => { navigator.locks.request(key + '.write', () => new Promise(resolve => { window.unlockRestore = resolve; })); }, STORAGE_KEY);
+    await page.waitForFunction(() => Boolean(window.unlockRestore));
+    await page.locator('[data-action="confirm-restore"]').click();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.evaluate(async key => { window.unlockRestore(); await navigator.locks.request(key + '.write', () => {}); }, STORAGE_KEY);
+    assert.equal((await stored(page)).boards[0].title, 'My scratchpad');
+    await importFile(page, file, true);
+    await second.locator('#board-title').fill('Saved in the second tab');
+    await waitSaved(second);
+    await page.locator('[data-action="confirm-restore"]').click();
+    await page.locator('[data-action="review-storage"]').click();
+    assert.equal((await stored(page)).boards[0].title, 'Saved in the second tab');
+    await page.locator('[data-action="load-saved"]').click();
+    await page.waitForFunction(() => document.querySelector('#board-title').value === 'Saved in the second tab');
+    await context.close();
+  });
+
+  await check('larger boards reuse existing card elements and annotations stay responsive', async () => {
+    const workspace = initialWorkspace();
+    workspace.boards[0].cards = Array.from({ length: 100 }, (_, index) => newCard({ title: `Scenario ${index}`, x: (index % 4) * 380, y: Math.floor(index / 4) * 1100, rows: Array.from({ length: 20 }, () => newRow('+', '10', 'A scenario assumption')) }));
+    const start = performance.now();
+    const { context, page } = await open(workspace);
+    const loadMs = performance.now() - start;
+    await page.evaluate(() => { window.existingCard = document.querySelectorAll('.calculator')[1]; });
+    const editStart = performance.now();
+    await card(page).locator('.annotation-input').first().fill('An updated assumption');
+    const editMs = performance.now() - editStart;
+    const formulaMs = await card(page).locator('.expression-input').first().evaluate(input => {
+      const observer = new MutationObserver(() => {});
+      for (const total of document.querySelectorAll('.total-value')) observer.observe(total, { childList: true, subtree: true, characterData: true });
+      const times = [];
+      for (let i = 0; i < 7; i++) {
+        input.value = String(11 + i);
+        const start = performance.now();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        times.push(performance.now() - start);
+        const outputs = new Set(observer.takeRecords().map(({ target }) => (target.nodeType === 1 ? target : target.parentElement).closest('.total-value')));
+        if (outputs.size !== 1 || !outputs.has(input.closest('.calculator').querySelector('.total-value'))) throw new Error('Editing one independent formula must update only its own total.');
+      }
+      observer.disconnect();
+      return Math.round(times.sort((a, b) => a - b)[3]);
+    });
+    await page.locator('.intro-actions [data-action="add-card"]').click();
+    assert.equal(await page.evaluate(() => window.existingCard === document.querySelectorAll('.calculator')[1]), true);
+    assert.equal(await page.locator('.calculator').count(), 101);
+    console.log(`METRIC [${engine}] 100 cards / 2,000 rows: load ${Math.round(loadMs)} ms, note edit ${Math.round(editMs)} ms, median formula handler ${formulaMs} ms`);
+    await context.close();
+  });
+  assert.deepEqual(errors, []);
+} finally { await browser.close(); }

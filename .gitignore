@@ -1,0 +1,27 @@
+# Dependencies, generated site and local test output
+node_modules/
+dist/
+.qa/
+*.log
+
+# Dated Margin workspace exports, including browser-numbered copies
+margin-????-??-??*.[jJ][sS][oO][nN]
+
+# A renamed JSON export can land beside the app. Only npm metadata belongs here today.
+/*.[jJ][sS][oO][nN]
+!/package.json
+!/package-lock.json
+
+# Personal backups, screenshots, PDFs and notes of any filename
+/backups/
+/private/
+
+# Local environment settings. The shared example should contain placeholders.
+.env
+.env.*
+!/.env.example
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+desktop.ini

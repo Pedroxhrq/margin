@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-theme="frappe">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#303446" media="(scripting: none)" />
+    <meta name="description" content="A little space to work things out. Arrange annotated calculators, explore your what-ifs, and give every number a little context." />
+    <title>Margin — A little space to think</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="preload" href="./assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./themes.css" />
+    <script src="./appearance.js"></script>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-i18n="Skip to workspace">Skip to workspace</a>
+    <div id="app" class="app-shell">
+      <aside class="sidebar" id="sidebar" aria-label="Workspace navigation" data-i18n-label="Workspace navigation">
+        <button class="icon-button sidebar-close-mobile" data-action="close-sidebar" aria-label="Close navigation" data-i18n-label="Close navigation"><span data-icon="close"></span></button>
+        <a class="brand" href="./" aria-label="Margin home" data-i18n-label="Margin home">
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="none"><rect x="3" y="5" width="26" height="26" rx="7" transform="rotate(-8 3 5)" fill="currentColor" opacity=".24"/><rect x="8" y="4" width="26" height="28" rx="7" fill="currentColor"/><path d="M16 12h10l-6 6 6 6H16" stroke="var(--on-primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span>margin<span class="brand-period">.</span></span>
+        </a>
+        <div class="workspace-caption" data-i18n="A LITTLE SPACE TO THINK">A LITTLE SPACE TO THINK</div>
+        <div class="nav-heading"><span data-i18n="YOUR BOARDS">YOUR BOARDS</span> <span id="board-count">01</span></div>
+        <nav id="board-list" class="board-list" aria-label="Your boards" data-i18n-label="Your boards"></nav>
+        <button class="new-board" data-action="new-board"><span data-icon="plus"></span> <span data-i18n="New board">New board</span></button>
+        <div class="sidebar-spacer"></div>
+        <div class="sidebar-note">
+          <svg class="desk-doodle" viewBox="0 0 160 91" fill="none" aria-hidden="true"><path d="M18 74c30-3 81-3 123 0" stroke="currentColor" opacity=".3" stroke-linecap="round"/><g transform="rotate(-9 57 39)"><rect x="35" y="13" width="49" height="57" rx="4" fill="var(--surface0)" stroke="var(--overlay0)"/><path d="M46 28h25M46 36h17M46 45h21" stroke="var(--green)" stroke-width="2" stroke-linecap="round"/><path d="M61 55h10" stroke="var(--green)" stroke-width="2" stroke-linecap="round"/></g><path d="M95 45h24v20a7 7 0 0 1-7 7h-10a7 7 0 0 1-7-7V45Z" fill="var(--surface0)" stroke="var(--overlay2)"/><path d="M119 49h4a6 6 0 0 1 0 12h-4M101 34c-5-7 6-7 1-14M111 37c-4-6 4-7 1-11" stroke="var(--overlay2)" stroke-linecap="round"/><path d="m105 8 1 4 4 1-4 1-1 4-1-4-4-1 4-1 1-4Z" fill="var(--yellow)"/><path d="m23 40 1 3 3 1-3 1-1 3-1-3-3-1 3-1 1-3Z" fill="var(--lavender)"/></svg>
+          <p data-i18n="Make room for the what-ifs.">Make room for the what-ifs.</p>
+          <span data-i18n="Big ideas start with little numbers.">Big ideas start with little numbers.</span>
+        </div>
+        <div class="sidebar-bottom">
+          <button class="help-button" data-action="help" aria-keyshortcuts="?"><span data-icon="help"></span> <span data-i18n="A little help">A little help</span></button>
+          <div class="theme-label"><span class="theme-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="theme-caption">Catppuccin Frappé</span></div>
+        </div>
+      </aside>
+      <button class="sidebar-shade" data-action="close-sidebar" aria-label="Close navigation" data-i18n-label="Close navigation" tabindex="-1"></button>
+      <main id="main" class="main" tabindex="-1">
+        <header class="topbar">
+          <button class="icon-button sidebar-toggle" data-action="toggle-sidebar" aria-label="Collapse sidebar" aria-controls="sidebar" aria-expanded="true" title="Collapse sidebar"><span data-icon="sidebar-close"></span></button>
+          <div class="breadcrumb"><span data-icon="boards"></span><span class="breadcrumb-workspace" data-i18n="Workspace">Workspace</span><span class="breadcrumb-slash">/</span><span id="breadcrumb-title">My scratchpad</span></div>
+          <div class="topbar-actions"><span class="save-status" id="save-status" role="status" aria-atomic="true"><span data-icon="check-circle"></span><span class="sr-only" data-i18n="All changes saved">All changes saved</span></span><button class="button button-subtle language-button" data-action="language-menu" aria-label="Language: English" aria-haspopup="dialog" aria-expanded="false" title="Change language"><span data-icon="globe"></span><span id="language-name">EN</span></button><button class="button button-subtle theme-button" data-action="theme-menu" aria-label="Change theme: Catppuccin Frappé" aria-haspopup="dialog" aria-expanded="false" title="Change theme"><span class="theme-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="theme-name">Frappé</span><span data-icon="chevron-down"></span></button><button class="button button-subtle export-button" data-action="export-menu" aria-label="Export and import" data-i18n-label="Export and import" aria-haspopup="dialog"><span data-icon="upload"></span> <span data-i18n="Export">Export</span> <span data-icon="chevron-down"></span></button></div>
+        </header>
+        <div class="sync-notice" id="sync-notice" role="status" hidden><span></span><button class="button" data-action="review-storage">Review</button></div>
+        <section class="board-intro" aria-label="Board details" data-i18n-label="Board details">
+          <div class="intro-copy"><input class="board-title" id="board-title" data-field="board-title" aria-label="Board title" data-i18n-label="Board title" maxlength="100" value="My scratchpad" /><input class="board-description" id="board-description" data-field="board-description" aria-label="Board description" data-i18n-label="Board description" maxlength="300" placeholder="Give this board a little context…" data-i18n-placeholder="Give this board a little context…" /></div>
+          <div class="intro-actions"><button class="button tidy-button" data-action="tidy" title="Arrange calculators neatly" data-i18n-title="Arrange calculators neatly"><span data-icon="tidy"></span> <span data-i18n="Tidy up">Tidy up</span></button><button class="button button-primary" data-action="add-card"><span data-icon="plus"></span> <span data-i18n="New calculator">New calculator</span> <kbd>N</kbd></button></div>
+        </section>
+        <div class="board-bar"><div class="board-meta"><span class="calculator-count" id="calculator-count"></span><button class="input-format-button" data-action="input-format" aria-haspopup="dialog">Numbers: 1,234.56</button></div><div class="board-bar-actions"><div class="view-switch" role="group" aria-label="Board view" data-i18n-label="Board view"><button data-action="view-canvas" aria-pressed="true" title="Freeform view" data-i18n-title="Freeform view"><span data-icon="boards"></span><span data-i18n="Freeform">Freeform</span></button><button data-action="view-list" aria-pressed="false" title="List view" data-i18n-title="List view"><span data-icon="list"></span><span data-i18n="List">List</span></button></div><button class="icon-button" data-action="board-menu" aria-label="Board options" data-i18n-label="Board options" aria-haspopup="dialog"><span data-icon="more"></span></button></div></div>
+        <section id="canvas" class="canvas" aria-label="Calculator workspace" data-i18n-label="Calculator workspace">
+          <div class="board-world" id="board-world"></div>
+          <div class="empty-board" id="empty-board" hidden><span class="empty-symbol" aria-hidden="true">∑</span><h2 data-i18n="Every idea starts somewhere.">Every idea starts somewhere.</h2><p data-i18n-html="empty.description">A budget, a big plan, a back-of-the-envelope thought.<br />Give it a little space of its own.</p><button class="button button-primary" data-action="add-card"><span data-icon="plus"></span> <span data-i18n="Your first calculator">Your first calculator</span></button></div>
+          <div class="canvas-controls" role="toolbar" aria-label="Canvas controls" data-i18n-label="Canvas controls"><button class="icon-button selected" data-action="tool-select" title="Select and move cards (V)" data-i18n-title="Select and move cards (V)" aria-label="Select tool" data-i18n-label="Select tool" aria-pressed="true"><span data-icon="cursor"></span></button><button class="icon-button" data-action="tool-hand" title="Pan canvas (H or hold Space)" data-i18n-title="Pan canvas (H or hold Space)" aria-label="Pan tool" data-i18n-label="Pan tool" aria-pressed="false"><span data-icon="hand"></span></button><span class="toolbar-divider"></span><button class="icon-button" data-action="zoom-out" title="Zoom out" data-i18n-title="Zoom out" aria-label="Zoom out" data-i18n-label="Zoom out"><span data-icon="minus"></span></button><button class="zoom-label" data-action="zoom-reset" title="Reset to 100%" data-i18n-title="Reset to 100%">100%</button><button class="icon-button" data-action="zoom-in" title="Zoom in" data-i18n-title="Zoom in" aria-label="Zoom in" data-i18n-label="Zoom in"><span data-icon="plus"></span></button><span class="toolbar-divider"></span><button class="icon-button" data-action="fit" title="Fit all calculators (F)" data-i18n-title="Fit all calculators (F)" aria-label="Fit all calculators" data-i18n-label="Fit all calculators"><span data-icon="fit"></span></button></div>
+        </section>
+        <footer class="workspace-footer"><span class="footer-tip"><span class="tip-pill" data-i18n="LITTLE TIP">LITTLE TIP</span><span id="footer-tip" data-i18n-html="footer.tip">More than a number. Try <code>24 × 8 + 50</code> in any line.</span></span><span class="privacy-note"><span data-icon="lock"></span> <span data-i18n="Saved in this browser. Just for you.">Saved in this browser. Just for you.</span></span></footer>
+      </main>
+    </div>
+    <div id="popover" class="popover" role="dialog" aria-label="Options" data-i18n-label="Options" hidden></div>
+    <dialog id="dialog" class="dialog" aria-labelledby="dialog-title"></dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <div class="sr-only" id="announcer" aria-live="polite"></div>
+    <input id="import-file" type="file" accept=".json,application/json" hidden />
+    <noscript><div class="noscript" data-i18n="Margin needs JavaScript to calculate and save your boards. Please enable it in your browser.">Margin needs JavaScript to calculate and save your boards. Please enable it in your browser.</div></noscript>
+  </body>
+</html>

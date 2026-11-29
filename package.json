@@ -1,0 +1,21 @@
+{
+  "name": "margin-workbench",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A little space to work things out. An annotated calculator workbench with four Catppuccin themes.",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node scripts/test-browsers.mjs",
+    "test:cross-browser": "node scripts/test-browsers.mjs --cross-only"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
+  }
+}
