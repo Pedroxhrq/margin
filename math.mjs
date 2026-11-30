@@ -8,6 +8,46 @@ const numberPatterns = {
   'pt-BR': /^(?:(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d*)?|,\d+)(?:[eE][+-]?\d+)?/
 };
 const canonicalNumber = (value, locale) => locale === 'pt-BR' ? value.replaceAll('.', '').replace(',', '.') : value.replaceAll(',', '');
+const groupDigits = (digits, separator) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+
+/** Group a single pasted literal as text so fractions, exponents and long integers keep every digit. */
+export function formatPastedNumber(text, locale = 'en-US') {
+  const parts = text.match(/^(\s*)([+\-−]?)([\d.,]+)([eE][+-]?\d+)?(\s*)$/);
+  if (!parts) return text;
+  const [, before, sign, mantissa, exponent = '', after] = parts;
+  const source = [locale, locale === 'pt-BR' ? 'en-US' : 'pt-BR']
+    .find(candidate => numberPatterns[candidate].exec(mantissa)?.[0] === mantissa);
+  if (!source) return text;
+  const [integer, fraction] = canonicalNumber(mantissa, source).split('.');
+  const grouped = groupDigits(integer, locale === 'pt-BR' ? '.' : ',');
+  const decimal = locale === 'pt-BR' ? ',' : '.';
+  return before + sign + grouped + (fraction === undefined ? '' : decimal + fraction) + exponent + after;
+}
+
+/** The replacement range can include existing thousands separators on either side of the caret. */
+export function numberPasteEdit(value, start, end, text, locale) {
+  const before = value.slice(0, start);
+  if (/@\[(?:\\.|[^\]\\])*$|@[^@\[\]\n]*$/.test(before)) return null;
+  const left = before.match(/[\d.,]+$/)?.[0] || '';
+  const right = value.slice(end).match(/^[\d.,]+/)?.[0] || '';
+  const from = start - left.length;
+  if (/[eE][+-]?$/.test(before.slice(0, from))) return null;
+  if (!left && !right) {
+    const insert = formatPastedNumber(text, locale);
+    return insert === text ? null : { start, end, insert, caret: start + insert.length };
+  }
+  // Digits inserted into a fraction or an exponent must never acquire grouping.
+  const decimal = locale === 'pt-BR' ? ',' : '.';
+  if (!/^\d+$/.test(text) || left.includes(decimal)) return null;
+  const separator = locale === 'pt-BR' ? '.' : ',';
+  const rightInteger = right.split(decimal)[0];
+  const remaining = rightInteger.replaceAll(separator, '');
+  const digits = left.replaceAll(separator, '') + text + remaining;
+  const insert = groupDigits(digits, separator);
+  if (insert === left + text + rightInteger) return null;
+  const suffixLength = remaining.length + Math.floor(remaining.length / 3);
+  return { start: from, end: end + rightInteger.length, insert, caret: from + insert.length - suffixLength };
+}
 
 export function convertExpression(source, from, to) {
   if (from === to || !source.trim()) return source;
@@ -98,6 +138,7 @@ export function calculateRows(rows, inputLocale = 'en-US', resolveReference) {
   let hasError = false;
   let count = 0;
   const results = rows.map((row) => {
+    if (row.excluded) return { value: null, error: null };
     try {
       const value = evaluateExpression(row.expression, inputLocale, resolveReference && ((token, index) => resolveReference(token, row, index)));
       if (value === null) return { value: null, error: null };

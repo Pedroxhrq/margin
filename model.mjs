@@ -16,7 +16,7 @@ export const BASE_CANVAS_SCALE = 0.9;
 export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 2;
 export const uid = () => globalThis.crypto.randomUUID();
-export const newRow = (operator = '+', expression = '', annotation = '') => ({ id: uid(), operator, expression, annotation, references: {} });
+export const newRow = (operator = '+', expression = '', annotation = '') => ({ id: uid(), operator, expression, annotation, references: {}, excluded: false });
 export const newCard = (options = {}) => ({ id: uid(), title: 'Untitled calculation', description: '', color: 'lavender', currency: 'number', conversion: false, columnRatio: DEFAULT_COLUMN_RATIO, x: 0, y: 0, width: CARD_WIDTH, height: null, rows: [newRow('='), newRow()], ...options });
 export const newBoard = (title = 'Untitled board', description = '', inputLocale = 'en-US') => ({ id: uid(), title, description, inputLocale, view: 'canvas', camera: { x: 28, y: 28, zoom: 1 }, cards: [] });
 
@@ -98,7 +98,7 @@ export function validateWorkspace(input, { freshIds = false } = {}) {
               } else if (!validId(target)) fail();
               if (counts.has(token)) references[token] = target;
             }
-            return { id: id(row.id), operator: row.operator, expression, annotation: string(row.annotation, 300), references };
+            return { id: id(row.id), operator: row.operator, expression, annotation: string(row.annotation, 300), references, excluded: row.excluded === true };
           })
         };
       })

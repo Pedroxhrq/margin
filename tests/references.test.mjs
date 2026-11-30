@@ -22,6 +22,29 @@ test('references resolve original totals through a dependency chain without roun
   result = calculateBoard(board);
   assert.equal(result.get(c.id).total, -400);
 });
+
+test('excluded lines retain their data across backups and activate dependencies only when included', () => {
+  const { board, a, b, c } = setup();
+  a.rows[0].expression = '100';
+  const cycle = newRow('+', '@[Remainder]', 'Optional scenario');
+  bindReferences(cycle, board);
+  a.rows.push(cycle, { ...newRow('/', '0'), excluded: true });
+  cycle.excluded = true;
+  const calculator = createBoardCalculator(board);
+  assert.deepEqual([a, b, c].map(card => calculator.results.get(card.id).total), [100, 20, 80]);
+  assert.equal(calculator.results.get(a.id).count, 1);
+  cycle.excluded = false;
+  calculator.updateCard(a);
+  assert.ok(calculator.results.get(b.id).hasError);
+  cycle.excluded = true;
+  calculator.updateCard(a);
+  assert.equal(calculator.results.get(c.id).total, 80);
+  delete a.rows[0].excluded; // A line from an older saved workspace.
+  const copy = validateWorkspace({ version: 1, activeBoardId: board.id, boards: [board] }, { freshIds: true }).boards[0];
+  assert.deepEqual(copy.cards[0].rows.map(row => row.excluded), [false, true, true]);
+  assert.equal(copy.cards[0].rows[1].references['@[Remainder]'], copy.cards[2].id);
+  assert.equal(calculateBoard(copy).get(copy.cards[2].id).total, 80);
+});
 test('bound links survive renaming, detect deleted sources, and recover when restored', () => {
   const { board, a, b } = setup();
   a.title = 'Renamed';
@@ -31,6 +54,15 @@ test('bound links survive renaming, detect deleted sources, and recover when res
   assert.match(calculateBoard(board).get(b.id).results[0].error, /missing/);
   board.cards.push(a);
   assert.equal(calculateBoard(board).get(b.id).hasError, false);
+});
+test('unnamed calculators resolve from pasted English and Portuguese mention labels', () => {
+  const { board, a, b } = setup();
+  a.title = '';
+  for (const token of ['@[Calculadora]', '@[Calculator]']) {
+    bindReferences(b.rows[0], board, token);
+    assert.equal(b.rows[0].references[token], a.id);
+    assert.equal(calculateBoard(board).get(b.id).total, 1234.56);
+  }
 });
 test('cycles, invalid source formulas, and ambiguous names never produce a misleading total', () => {
   const { board, a, b, c } = setup();

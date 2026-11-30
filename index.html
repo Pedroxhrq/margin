@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#303446" media="(scripting: none)" />
-    <meta name="description" content="A little space to work things out. Arrange annotated calculators, explore your what-ifs, and give every number a little context." />
+    <meta name="description" data-i18n-content="page.description" content="A little space to work things out. Arrange annotated calculators, explore your what-ifs, and give every number a little context." />
     <title>Margin — A little space to think</title>
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
     <link rel="preload" href="./assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
@@ -42,7 +42,13 @@
         <header class="topbar">
           <button class="icon-button sidebar-toggle" data-action="toggle-sidebar" aria-label="Collapse sidebar" aria-controls="sidebar" aria-expanded="true" title="Collapse sidebar"><span data-icon="sidebar-close"></span></button>
           <div class="breadcrumb"><span data-icon="boards"></span><span class="breadcrumb-workspace" data-i18n="Workspace">Workspace</span><span class="breadcrumb-slash">/</span><span id="breadcrumb-title">My scratchpad</span></div>
-          <div class="topbar-actions"><span class="save-status" id="save-status" role="status" aria-atomic="true"><span data-icon="check-circle"></span><span class="sr-only" data-i18n="All changes saved">All changes saved</span></span><button class="button button-subtle language-button" data-action="language-menu" aria-label="Language: English" aria-haspopup="dialog" aria-expanded="false" title="Change language"><span data-icon="globe"></span><span id="language-name">EN</span></button><button class="button button-subtle theme-button" data-action="theme-menu" aria-label="Change theme: Catppuccin Frappé" aria-haspopup="dialog" aria-expanded="false" title="Change theme"><span class="theme-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="theme-name">Frappé</span><span data-icon="chevron-down"></span></button><button class="button button-subtle export-button" data-action="export-menu" aria-label="Export and import" data-i18n-label="Export and import" aria-haspopup="dialog"><span data-icon="upload"></span> <span data-i18n="Export">Export</span> <span data-icon="chevron-down"></span></button></div>
+          <div class="topbar-actions">
+            <span class="save-status" id="save-status" data-phase="saved" role="status" aria-atomic="true">
+              <span class="save-symbols" aria-hidden="true"><span data-icon="check-circle"></span><span data-icon="clock"></span><span data-icon="alert"></span></span>
+              <span class="sr-only" id="save-message">All changes saved</span>
+            </span>
+            <button class="button button-subtle language-button" data-action="language-menu" aria-label="Language: English" aria-haspopup="dialog" aria-expanded="false" title="Change language"><span data-icon="globe"></span><span id="language-name">EN</span></button><button class="button button-subtle theme-button" data-action="theme-menu" aria-label="Change theme: Catppuccin Frappé" aria-haspopup="dialog" aria-expanded="false" title="Change theme"><span class="theme-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="theme-name">Frappé</span><span data-icon="chevron-down"></span></button><button class="button button-subtle export-button" data-action="export-menu" aria-label="Export and import" data-i18n-label="Export and import" aria-haspopup="dialog"><span data-icon="upload"></span> <span data-i18n="Export">Export</span> <span data-icon="chevron-down"></span></button>
+          </div>
         </header>
         <div class="sync-notice" id="sync-notice" role="status" hidden><span></span><button class="button" data-action="review-storage">Review</button></div>
         <section class="board-intro" aria-label="Board details" data-i18n-label="Board details">
@@ -53,7 +59,17 @@
         <section id="canvas" class="canvas" aria-label="Calculator workspace" data-i18n-label="Calculator workspace">
           <div class="board-world" id="board-world"></div>
           <div class="empty-board" id="empty-board" hidden><span class="empty-symbol" aria-hidden="true">∑</span><h2 data-i18n="Every idea starts somewhere.">Every idea starts somewhere.</h2><p data-i18n-html="empty.description">A budget, a big plan, a back-of-the-envelope thought.<br />Give it a little space of its own.</p><button class="button button-primary" data-action="add-card"><span data-icon="plus"></span> <span data-i18n="Your first calculator">Your first calculator</span></button></div>
-          <div class="canvas-controls" role="toolbar" aria-label="Canvas controls" data-i18n-label="Canvas controls"><button class="icon-button selected" data-action="tool-select" title="Select and move cards (V)" data-i18n-title="Select and move cards (V)" aria-label="Select tool" data-i18n-label="Select tool" aria-pressed="true"><span data-icon="cursor"></span></button><button class="icon-button" data-action="tool-hand" title="Pan canvas (H or hold Space)" data-i18n-title="Pan canvas (H or hold Space)" aria-label="Pan tool" data-i18n-label="Pan tool" aria-pressed="false"><span data-icon="hand"></span></button><span class="toolbar-divider"></span><button class="icon-button" data-action="zoom-out" title="Zoom out" data-i18n-title="Zoom out" aria-label="Zoom out" data-i18n-label="Zoom out"><span data-icon="minus"></span></button><button class="zoom-label" data-action="zoom-reset" title="Reset to 100%" data-i18n-title="Reset to 100%">100%</button><button class="icon-button" data-action="zoom-in" title="Zoom in" data-i18n-title="Zoom in" aria-label="Zoom in" data-i18n-label="Zoom in"><span data-icon="plus"></span></button><span class="toolbar-divider"></span><button class="icon-button" data-action="fit" title="Fit all calculators (F)" data-i18n-title="Fit all calculators (F)" aria-label="Fit all calculators" data-i18n-label="Fit all calculators"><span data-icon="fit"></span></button></div>
+          <div class="canvas-controls" role="toolbar" aria-label="Canvas controls" data-i18n-label="Canvas controls">
+            <button class="icon-button selected" data-action="tool-select" title="Select and move cards (V)" data-i18n-title="Select and move cards (V)" aria-label="Select tool" data-i18n-label="Select tool" aria-pressed="true"><span data-icon="cursor"></span></button>
+            <button class="icon-button" data-action="tool-hand" title="Pan canvas (H or hold Space)" data-i18n-title="Pan canvas (H or hold Space)" aria-label="Pan tool" data-i18n-label="Pan tool" aria-pressed="false"><span data-icon="hand"></span></button>
+            <span class="toolbar-divider"></span>
+            <button class="icon-button" data-action="zoom-out" title="Zoom out" data-i18n-title="Zoom out" aria-label="Zoom out" data-i18n-label="Zoom out"><span data-icon="minus"></span></button>
+            <button class="zoom-label" data-action="zoom-level" title="Reset to 100%" data-i18n-title="Reset to 100%">100%</button>
+            <button class="icon-button" data-action="zoom-in" title="Zoom in" data-i18n-title="Zoom in" aria-label="Zoom in" data-i18n-label="Zoom in"><span data-icon="plus"></span></button>
+            <span class="toolbar-divider"></span>
+            <button class="zoom-reset" data-action="zoom-reset" title="Reset zoom to 100%" data-i18n-title="Reset zoom to 100%" aria-label="Reset zoom to 100%" data-i18n-label="Reset zoom to 100%"><span data-icon="reset"></span>100%</button>
+            <button class="icon-button" data-action="fit" title="Fit all calculators (F)" data-i18n-title="Fit all calculators (F)" aria-label="Fit all calculators" data-i18n-label="Fit all calculators"><span data-icon="fit"></span></button>
+          </div>
         </section>
         <footer class="workspace-footer"><span class="footer-tip"><span class="tip-pill" data-i18n="LITTLE TIP">LITTLE TIP</span><span id="footer-tip" data-i18n-html="footer.tip">More than a number. Try <code>24 × 8 + 50</code> in any line.</span></span><span class="privacy-note"><span data-icon="lock"></span> <span data-i18n="Saved in this browser. Just for you.">Saved in this browser. Just for you.</span></span></footer>
       </main>

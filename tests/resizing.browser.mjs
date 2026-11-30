@@ -92,8 +92,10 @@ try {
     const worldBefore = await page.locator('.board-world').getAttribute('style');
     const box = await content.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.keyboard.down('Control');
     await page.mouse.wheel(0, 140);
     await page.waitForFunction(() => document.querySelector('.card-content').scrollTop > 0);
+    await page.keyboard.up('Control');
     assert.deepEqual(await card(page).locator('.card-total').boundingBox(), totalBefore);
     assert.equal(await page.locator('.board-world').getAttribute('style'), worldBefore);
     await content.evaluate(node => { node.scrollTop = node.scrollHeight; });
@@ -104,7 +106,8 @@ try {
     const viewport = await content.boundingBox();
     assert.ok(field.y >= viewport.y - 1 && field.y + field.height <= viewport.y + viewport.height + 1, 'New line must be visible inside the resized card');
     assert.equal(await page.locator('.board-world').getAttribute('style'), worldBefore);
-    await card(page).locator('.row-delete').last().click();
+    await card(page).locator('.row-options').last().click();
+    await page.getByRole('button', { name: 'Delete line', exact: true }).click();
     await menu(page, 'reset-card-size');
     assert.deepEqual(await size(card(page)), before);
     await page.context().close();

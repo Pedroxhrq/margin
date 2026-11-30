@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateExpression as evaluate, calculateRows, convertExpression, formatNumber, formatInputNumber, MathInputError } from '../math.mjs';
+import { evaluateExpression as evaluate, calculateRows, convertExpression, formatNumber, formatInputNumber, formatPastedNumber, MathInputError } from '../math.mjs';
 import { calculateBoard } from '../references.mjs';
 import { initialWorkspace } from '../model.mjs';
 
@@ -78,6 +78,24 @@ test('empty lines are ignored but invalid lines never produce a misleading total
     assert.equal(result.total, null);
     assert.equal(result.hasError, true);
     assert.ok(result.results[1].error);
+  }
+});
+
+test('pasted numbers group only integer digits and retain the board convention for ambiguous separators', () => {
+  for (const [input, english, brazilian] of [
+    ['1234567', '1,234,567', '1.234.567'],
+    ['−1234567.8900', '−1,234,567.8900', '−1.234.567,8900'],
+    ['+1234567,8900', '+1,234,567.8900', '+1.234.567,8900'],
+    ['1.234,50', '1,234.50', '1.234,50'],
+    ['1,234.50', '1,234.50', '1.234,50'],
+    ['1.234', '1.234', '1.234'], ['1,234', '1,234', '1,234'],
+    [' -12345678901234567890.00e-12 ', ' -12,345,678,901,234,567,890.00e-12 ', ' -12.345.678.901.234.567.890,00e-12 '],
+    ['.125', '.125', ',125'], ['12345.', '12,345.', '12.345,'],
+    ['@[FY 1234] + 12345', '@[FY 1234] + 12345', '@[FY 1234] + 12345'],
+    ['1,2,34', '1,2,34', '1,2,34']
+  ]) {
+    assert.equal(formatPastedNumber(input, 'en-US'), english);
+    assert.equal(formatPastedNumber(input, 'pt-BR'), brazilian);
   }
 });
 

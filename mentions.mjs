@@ -64,8 +64,8 @@ export function createMentionPicker({ board, calculationFor, closePopover }) {
     if (!match) { close(); return; }
     closePopover();
     const self = input.closest('[data-card]').dataset.card;
-    const cards = board().cards.filter(card => card.id !== self && card.title.toLocaleLowerCase().includes(match[1].toLocaleLowerCase()));
-    const labels = referenceNames(board());
+    const labels = referenceNames(board(), t('Calculator'));
+    const cards = board().cards.filter(card => card.id !== self && labels.get(card.id).toLocaleLowerCase().includes(match[1].toLocaleLowerCase()));
     active = { input, start: position - match[0].length, end: position, cards, labels, index: 0 };
     popup.setAttribute('aria-label', t('Link a calculator total'));
     popup.innerHTML = `<div class="menu-label">${escape(t('Link a calculator total'))}</div>` + (cards.length ? cards.map((card, index) => {

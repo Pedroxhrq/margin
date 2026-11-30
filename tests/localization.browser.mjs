@@ -1,7 +1,7 @@
 import { chooseControl } from './controls.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { initialWorkspace, BASE_CANVAS_SCALE } from '../model.mjs';
+import { initialWorkspace, newBoard, newCard, BASE_CANVAS_SCALE } from '../model.mjs';
 
 const url = process.env.MARGIN_TEST_URL || 'http://127.0.0.1:4173/';
 const storageKey = 'margin.workspace.v1';
@@ -83,8 +83,21 @@ try {
     await card().locator('.card-menu-button').click();
     await page.getByRole('button', { name: 'Excluir calculadora', exact: true }).click();
     assert.ok((await page.locator('#toast').textContent()).includes('Calculadora excluída.'));
+    await language('en');
+    assert.match(await page.locator('#toast').textContent(), /Calculator removed/);
+    await language('pt-BR');
     await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
     assert.equal(await total(), 'R$ 100,75');
+    const board = newBoard('Prévia');
+    board.cards.push(newCard());
+    const backup = JSON.stringify({ version: 1, activeBoardId: board.id, boards: [board] });
+    await page.locator('[data-action="export-menu"]').click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Restaurar uma cópia' }).click();
+    await (await chooser).setFiles({ name: 'example.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+    await page.locator('#dialog[open]').waitFor();
+    assert.match(await page.locator('#dialog').textContent(), /Esta cópia contém 1 quadro e 1 calculadora\./);
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await page.locator('[data-action="export-menu"]').click();
     assert.equal(await page.getByRole('button', { name: 'Exportar área de trabalho', exact: true }).count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Imprimir este quadro', exact: true }).count(), 1);
@@ -114,6 +127,9 @@ try {
       await page.getByRole('button', { name: 'Abrir navegação', exact: true }).click();
       assert.equal(await page.locator('#sidebar').evaluate((node) => node.inert), false);
       await page.getByRole('button', { name: 'Uma ajudinha' }).click();
+      assert.equal(await page.locator('.help-topic[open]').count(), 0);
+      await page.locator('summary').filter({ hasText: 'Atalhos de teclado' }).click();
+      assert.equal(await page.locator('.shortcut-grid').isVisible(), true);
       assert.equal(await page.locator('#dialog').evaluate((node) => node.scrollWidth <= node.clientWidth), true);
       assert.equal(await page.locator('.shortcut').evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth)), true);
       await page.getByRole('button', { name: 'Fechar janela', exact: true }).click();

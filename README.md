@@ -1,329 +1,281 @@
-# margin.
+# Margin
 
-[English](#english) · [Português (Brasil)](#português-brasil)
+[English](#english) · [Português (Brasil)](#pt-br)
 
 ## English
 
-**A little space to think.** Margin is an annotated calculator workbench. Give each scenario a movable note, keep context beside the numbers, and connect calculations without leaving your board.
+Margin is a workbench for calculations you want to explain or compare. Each calculator is a movable note with a title, an optional description, an expression and annotation on each line, and a total. Put several on a board and link their totals to try different scenarios.
 
-Static HTML, CSS, and JavaScript, ready for GitHub Pages and repository subpaths. No runtime dependencies, account, analytics, backend, or API key. Fonts and icons are bundled locally. Currency conversion requests a public quote only when you click **Convert**.
+### Quick start
 
-### Run locally
-
-Requires Node.js 20 or newer. Running the app needs no installation:
+From the project directory, run the following command with Node.js 20 or later. The preview uses only Node's standard library.
 
 ```sh
 npm run dev
 ```
 
-Open **http://127.0.0.1:4173/**. In Windows PowerShell with script execution disabled, use `npm.cmd run dev` or `node scripts/serve.mjs`. Serve the files over HTTP: opening `index.html` directly does not consistently support JavaScript modules.
+Keep that terminal running and open the [local workbench](http://127.0.0.1:4173/). If PowerShell blocks the npm script, run `node scripts/serve.mjs`. Another port is available with `node scripts/serve.mjs --port 4180`. The server prints the address to open.
 
-### Your workbench
+On the starter board, **Monthly rhythm** has $1,360 left and **A weekend away** costs $760. **After the trip** links the two and shows $600. Change the hotel line from `3 × 95` to `3 × 105`. The trip now costs $790 and the balance immediately becomes $570.
 
-- Create boards with titles, descriptions, and independent calculators and canvas positions. The first visit opens four editable examples. **After the trip** subtracts **A weekend away** from **Monthly rhythm**. Change the nightly rate to see the remaining $600 update.
-- Each line has a main operation on the left, an expression in the center, and an annotation on the right. Currency and operator choices use the same themed menus as the rest of Margin.
-- Drag a calculator by its top edge. Drag its bottom-right corner to resize it. Double-click the corner or focus it and press Enter to fit the card to its contents. Focus either handle and use arrow keys; hold Shift for larger steps. Short cards scroll their contents while keeping totals visible. **Calculator options → Reset size** restores the original width and automatic height.
-- Drag the divider between **Expression** and **Annotation** to resize those columns independently in each calculator. The divider reserves space for the longest expression, including calculator references. Formulas wider than the available space wrap. Arrow keys adjust the focused divider, Shift increases the step, Home/End select its limits, and double-click resets the proportions. Column widths are saved, copied, exported, and undoable. Escape cancels an unfinished drag.
-- Drag the dotted grip beside an annotation to reorder a line. Click it for move options, or focus it and use the Up and Down arrows. Operators, annotations, and linked totals move with their line.
-- Annotations wrap and expand automatically. List view, mobile screens, and print show the full contents; returning to freeform view restores each card's saved size.
-- Use **Link total** or type `@` in an expression to reuse another calculator's total.
-- Choose **Catppuccin Latte, Frappé, Macchiato, or Mocha**. The favicon follows the theme. Six accent colors identify calculators. Frappé is the default.
-- Switch the interface between **English** and **Português (Brasil)**. Titles, descriptions, notes, and formulas stay as you wrote them. Starter examples are translated only for a fresh workspace.
-- Collapse the compact sidebar, duplicate scenarios, copy totals, arrange cards with **Tidy up**, or use **Fit all** and list view. Zoom controls remain above the cards.
-- New boards start at **100%**, with the compact board scale previously shown at 90%. Zoom buttons and Ctrl/Cmd + scroll use **10% steps**, from 20% to 200%. Fit all selects a fitting 10% step. Click the percentage to return to 100%; saved views retain their zoom. Native layout zoom keeps text sharp.
+### Boards and navigation
 
-### Calculations and number formats
+Create a board from the sidebar. Give it a title and description, then choose **New calculator** for each scenario. The sidebar switches boards and can be collapsed. The board menu includes rename, duplicate, delete, undo, and redo. Calculator menus let you choose one of six accent colors, rename, duplicate, delete, copy the total, adjust the size, or set up currency conversion.
 
-Margin evaluates each expression first, using normal mathematical precedence, then applies its left-hand operation to the running total from top to bottom.
+**Freeform** remembers each card's position, size, and the board's zoom and pan. **Tidy up** arranges cards in rows. **Fit all calculators** frames them together. **List** lays them out for reading, and small screens use a single scrollable column. Returning to Freeform restores the saved layout.
 
-| Operation | Expression | Result |
-| --- | --- | --- |
-| `=` | `100` | Set the total to 100 |
-| `+` | `3 × 20` | Add 60: 160 |
-| `−` | `15` | Subtract 15: 145 |
-| `×` | `1.2` | Multiply: 174 |
-| `÷` | `2` | Divide: 87 |
+| Freeform control | Action |
+| --- | --- |
+| Wheel up / down | Zoom in / out around the pointer, including over a card |
+| `Ctrl` + wheel, or `⌘` + wheel | Scroll vertically. Over a short card, scroll its contents first, then the board at the edge |
+| `Shift` + wheel | Scroll horizontally |
+| `−` / `+` in the centered toolbar | Zoom out / in around the center of the board |
+| `100%` with the reset icon | Return to the default zoom |
+| Drag empty board space, use the hand tool, or hold `Space` and drag | Pan freely |
 
-Supported examples include `24 * 8 + 50`, `(300 + 50) / 2`, `2 ^ 3`, `1e3`, and `150 × 20%`. Both `* / -` and `× ÷ −` work. Percentages are fractions: `20%` is `0.2`; to increase a running total by 20%, multiply by `1.2`.
+New boards start at **100%**. Zoom changes by 10 percentage points from **20% to 200%**. List view and small screens use ordinary wheel scrolling.
 
-The **Numbers / Entrada** control above the canvas sets both input separators and result formatting for that board:
+Drag a card's top edge to move it and its bottom-right corner to resize it. Double-click that corner to fit the contents. **Reset size** restores the default width and automatic height. A shortened card keeps its total visible. Drag the divider between **Expression** and **Annotation** to adjust the columns, or double-click to reset them. The Expression heading stays readable. The divider makes room for typed values and linked names, and long expressions wrap.
 
-| Format | Example | Meaning of `1.234` |
-| --- | --- | --- |
-| Period decimals | `1,234.56` | 1.234 |
-| Comma decimals | `1.234,56` | 1234 |
+### Lines and arithmetic
 
-Switching formats converts recognized numeric literals without losing their digits or value, including numbers in unfinished formulas. Calculator mention names remain untouched. Numbers with invalid separators stay as typed and are interpreted using the new format; a message asks you to review the lines. This lets you correct a number entered in the other convention without being trapped by an invalid formula. Undo restores the previous expressions and format together.
+Margin evaluates the expression in the middle first, then applies the operator on the left to the running total. The calculation starts at zero and proceeds from top to bottom. The annotation belongs to the whole line.
 
-New boards use the interface language's convention. Legacy boards retain period decimals. Changing only the interface language preserves the board's number format and formulas. Empty lines are ignored; invalid expressions, division by zero, and broken references withhold the total until corrected. User expressions are parsed, never executed as JavaScript.
+| Operator | Expression | Annotation | Running total |
+| --- | --- | --- | ---: |
+| `=` | `2 × 180` | Flights for two | 360 |
+| `+` | `3 × 95` | Three nights at the hotel | 645 |
+| `+` | `160 + 75` | Meals and activities | 880 |
+| `−` | `120` | Travel credit | 760 |
 
-The currency menu supports plain numbers, USD, EUR, GBP, BRL, and JPY. It labels and formats the original total without rewriting expressions. Copying a total or conversion uses full precision and the board’s decimal separator, without grouping or a currency symbol. You can paste it directly into another expression on the same board. Display rounds ordinary numbers to at most six decimal places and currencies to two (JPY to zero). JavaScript floating-point limits apply: `0.1 + 0.2` has the underlying value `0.30000000000000004`, displayed as `0.3`. Margin is not an arbitrary-precision decimal accounting engine.
+- The left operator can set (`=`), add, subtract, multiply, or divide. Expressions support parentheses, powers (`^`), unary signs, scientific notation (`1e3`), and percentages. Both `* / -` and `× ÷ −` work. `150 × 20%` gives `30`.
+- Choose **Add a line**, or press `Enter` in a line to advance and create one at the end. `Shift + Enter` inserts a line immediately below the current one.
+- Open **⋯ → Reorder lines**, drag a grip to the insertion mark, and drop it. Choose **Done** when finished. You can also drag ⋯ directly for a single move. The operator, expression, links, annotation, and inclusion setting move together. Each drop is one undoable change.
+- Use **Exclude from total** to try a scenario with a line switched off. It stays editable and visibly crossed out. **Include in total** brings it back. **Delete line** removes it. Blank and excluded lines contribute nothing. Invalid active expressions, division by zero, and broken links identify the affected line and withhold the total until corrected.
 
-### Linked calculator totals
+### Number formats and linked totals
 
-Type `@`, search by calculator title, then click a suggestion or use the arrow keys and Enter/Tab. **Link total** starts a mention in the last line. For example:
+**Numbers** selects the input and display convention separately for each board. With **Period decimals**, a value looks like `1,234.56`. With **Comma decimals**, it looks like `1.234,56`. Pasting `1234567.50` into an expression produces `1,234,567.50` or `1.234.567,50`. Ambiguous input such as `1.234` follows the board setting. Trailing zeros, fractional digits, and exponents survive a numeric paste. Formulas and annotations can be pasted as written.
 
-```text
-@[Monthly budget] × 20%
-```
+Switching formats converts recognized numbers in existing expressions, including unfinished formulas. Margin preserves mention names and flags entries whose separators need review. Undo restores the previous format and expressions together. New boards use the current interface language's convention. Older boards without a saved format use period decimals.
 
-The mention uses the source calculator's **original numeric total**, not its converted currency result. It updates immediately when that source or any upstream calculation changes. Links work within the same board and can be combined with other operations, percentages, and mentions. They do not perform implicit currency conversion.
+The total can display a plain number or USD, BRL, EUR, GBP, or JPY. Calculations use JavaScript floating-point precision. Ordinary numbers display up to six decimal places, with scientific notation for very small or large values. Currencies display two decimals, except JPY, which displays whole yen. **Copy total** copies the underlying numeric value using the board's decimal separator, without a currency symbol or grouping.
 
-Each selected mention remembers its own calculator, even when two mentions in the same expression have the same label. Renaming a source preserves both its link and its original label. Duplicate titles are distinguished in the suggestions. Deleting a source, linking a source with an invalid calculation, or creating a circular reference displays an error instead of a partial total. Restoring the source with Undo restores the link. Duplicating a board or importing a backup remaps links to the copied calculators. Duplicating one calculator retains its links to existing sources.
+Type `@` in an expression and select another calculator on the same board. **Link total** starts a mention on the last line. For example, `@[Monthly rhythm] - @[A weekend away]` calculates the remaining budget. Each mention follows the original numeric total through edits and renames. Suggestions distinguish calculators with the same title. A missing source, a circular link, or an error in the source appears on the dependent line. Undo can recover a deleted source.
 
-### Reais and dollars
+Duplicating a calculator preserves its links to the existing sources. Duplicating or importing a whole board connects its copies to one another. Linked totals use full precision in the source's unit. Use the conversion panel for a separate exchange-rate calculation.
 
-1. Click **Convert** beside a calculator's currency menu, or **Calculator options → Convert currency**.
-2. Choose **R$ → US$** or **US$ → R$**. This configures the source currency and shows a conversion panel; it does not request a rate.
-3. Click **Convert** in that panel to fetch the latest quote and convert the current total.
+### Converting reais and US dollars
 
-Both the original total and conversion panel remain visible. After changing the amount or a linked total, click Convert again. The result and quote **never refresh automatically** on a timer, page load, focus, reconnect, or board switch. If an amount changes while a request is pending, the panel asks for another click instead of silently converting a different amount. Each conversion captures its own quote; converting one card does not update another card's result.
+1. Choose **Convert** beside the currency selector, or **Convert currency** in the calculator menu.
+2. Choose **R$ → US$** or **US$ → R$** to set the source currency and open the panel.
+3. Click **Convert** inside the panel to request the latest quote and convert the current total. Click it again after changing an amount, changing a linked total, or reloading the page.
 
-Quotes come directly over HTTPS from [AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas). Margin uses the midpoint of the bid and ask: multiply USD by that rate for BRL, or divide BRL by it for USD. Fees, taxes, and a bank's own spread are excluded. The source and quote timestamp appear on the card in Brasília time; the tooltip shows the last successful check. An older quote is identified explicitly, including on weekends and holidays.
+Each conversion records the amount and quote used for that card. Margin calculates the midpoint of the USD/BRL bid and ask. It multiplies dollars by the rate to get reais and divides reais by it to get dollars. The panel shows the source and quote time in Brasília time, and labels an older quote. If the request fails, a previously saved valid quote can be used with a warning. The estimate excludes fees and taxes. The request sends only the currency pair. [AwesomeAPI exchange-rate documentation](https://docs.awesomeapi.com.br/api-de-moedas)
 
-An unavailable service, malformed response, or timeout leaves ordinary calculations usable. Clicking Convert can use the last valid cached quote with a visible warning when a fresh request fails. With no valid quote, the converted result stays unavailable. Successful quotes are cached separately from workspace data. Conversion preferences persist through reloads, backups, duplicates, and undo; converted results are session-only and require a new click after reload. Changing the source between BRL and USD changes the direction; choosing another currency disables conversion. Converted cards have a 360 px minimum height.
-
-Only the public USD/BRL pair is requested, never your amounts, expressions, or notes. Concurrent clicks can share an in-flight request. No backend, secret, or build-time quote is needed for GitHub Pages.
-
-### Keyboard shortcuts
+### Keyboard, appearance, and help
 
 | Shortcut | Action |
 | --- | --- |
-| `N` | New calculator |
-| `Enter` / `Shift + Enter` in a line | Next line / insert a line below |
-| `@`, then arrows and `Enter` or `Tab` | Insert a calculator total |
-| `V` / `H` | Select / pan tool |
-| `Space + drag` | Temporarily pan the canvas |
-| `Ctrl + scroll` / `⌘ + scroll` | Zoom around the pointer |
-| `F` | Fit all calculators |
-| `Ctrl + Z` / `⌘ + Z` | Undo |
-| `Ctrl + Y` / `Ctrl + Shift + Z` | Redo |
-| `Ctrl + D` / `⌘ + D` | Duplicate the selected calculator |
-| `Delete` | Delete the selected calculator |
-| Arrow keys on a handle; Shift for larger steps | Move, resize, or adjust columns |
-| `?` | Help |
-| `Escape` | Close a menu or cancel a drag |
+| `N` | Create a calculator |
+| `V` / `H` / `F` | Select, pan, or fit all calculators |
+| `Ctrl + D` / `Delete` | Duplicate or delete the selected calculator |
+| `Ctrl + Z` / `Ctrl + Shift + Z` or `Ctrl + Y` | Undo / redo |
+| Arrow keys on a card's move or resize handle | Move or resize the card. Hold `Shift` for larger steps |
+| `Enter` on the resize handle | Fit the card to its contents |
+| `←` / `→` on the column divider | Resize the columns. Hold `Shift` for larger steps, or use `Home` / `End` for the limits |
+| `↑` / `↓` on a line grip | Reorder the focused line with the keyboard |
+| `↑` / `↓`, then `Enter` or `Tab` in the mention picker | Choose a linked calculator |
+| `Esc` / `?` | Close a menu or cancel a drag / open help |
 
-Letter shortcuts do not interfere with typing. Inside text inputs, undo uses the browser's native text history; outside inputs, it uses workspace history. Pointer selections do not leave an outline around currency or operator controls; keyboard navigation retains visible focus.
+Use `⌘` for Ctrl shortcuts on macOS. Letter shortcuts work outside text fields. In a text field, the browser handles text undo. **A little help** in the sidebar opens a guide with expandable topics and a legend for the save icons.
 
-### Saved work and backups
+Choose English or Brazilian Portuguese in the top bar. Existing titles, notes, formulas, and board number formats stay as entered. The four themes are Catppuccin Latte, Frappé (default), Macchiato, and Mocha. The favicon and browser theme color follow the selection. [Catppuccin palettes](https://catppuccin.com/palette/)
 
-Workspaces autosave to this browser's `localStorage`. There are no accounts or synchronization between devices. Another browser, device, or origin has separate data; clearing site data removes saved work. Use **Export → Export workspace** for backups. **Import a workspace** adds boards. **Restore a backup** previews its contents before replacing the workspace, offers a download of the current version, and supports undo. **Print this board** produces a clean print layout.
+### Saving, backups, and privacy
 
-Tabs on the same origin coordinate saves with Web Locks and check the saved revision before writing. Each tab remembers its open board across reloads. It receives saved content from other tabs and merges edits to different boards. Competing changes to the same board open **Review**, where you can download your version, load the saved version, or keep both as separate boards. Remote updates clear stale undo history. Pending edits attempt a separate recovery copy on hiding or closing the tab without overwriting the shared workspace; unambiguous recovery can resume automatically, while ambiguous copies are offered for review.
+Margin saves to this browser's `localStorage` for the site's origin. Each tab remembers its open board in `sessionStorage`. The top-bar icon changes between a clock while saving, a check when saved, and a warning when action is needed. Its animation respects reduced motion. Clearing site data removes the local copy. A JSON export lets you move the workspace to another browser or device.
 
-Recovery also depends on browser storage. If a restore fails, your current workspace and its undo history stay in place. You can cancel or retry the restore. Unreadable saved data is preserved; explicit restoration keeps the original under a separate key. Browsers without Web Locks keep the session usable and exportable. Appearance preferences are saved separately and are not replaced by workspace imports or undo.
+| Export menu action | What it does |
+| --- | --- |
+| **Export workspace** | Downloads all boards, cards, rows, annotations, links, and layouts in a dated JSON file |
+| **Import a workspace** | Adds the backup's boards to the current workspace with fresh IDs and remapped links |
+| **Restore a backup** | Previews the contents and offers a download of the current workspace before replacing it. A successful restore supports undo |
+| **Print this board** | Opens a print layout of the active board with complete card contents |
 
-Limits are **50 boards, 200 calculators per board, and 200 lines per calculator**. Import and export use the same structural limits; there is no smaller import-only size limit. A full 50-board backup can be restored. Undo keeps up to 60 snapshots within an 8 MiB budget, preserving the latest state even when a single workspace exceeds that budget. Changing a formula recalculates its card and any cards linked to it, including through other cards. Annotation edits leave totals alone.
+Appearance preferences and the cached exchange rate are stored separately. Backup files contain the conversion direction. Converted results last for the page session. Keep personal exports in `backups/` or `private/` when working inside the repository. Dated Margin exports, loose root JSON files other than npm metadata, local environment files, dependencies, and generated output are covered by the repository's [ignore rules](.gitignore).
 
-### GitHub Pages
+Tabs coordinate saves with Web Locks. Edits to different boards merge automatically. If two tabs edit the same board, **Review** offers to download the local version, load the saved one, or keep both as separate boards. Margin also tries to keep a recovery copy of pending edits when a tab is hidden or closed. If storage is unavailable or full, export the current session to keep your work.
 
-1. Add this directory to a GitHub repository, including `.github/workflows/pages.yml`. The existing `.gitignore` excludes `node_modules`, `.qa`, and `dist`.
-2. Push to `main`.
-3. Under **Settings → Pages → Build and deployment → Source**, choose **GitHub Actions**.
-4. Run **Actions → Deploy Margin to GitHub Pages**, or push another commit.
+A workspace holds up to **50 boards**, **200 calculators per board**, and **200 lines per calculator**. Titles allow 100 characters, descriptions and annotations 300, and expressions 1,000. Undo history keeps up to 60 previous states within an 8 MiB budget, retaining the latest snapshot even for a larger workspace.
 
-The workflow installs test dependencies and Chromium, Firefox, and WebKit, runs unit tests, builds `dist/`, and checks the packaged site at a repository subpath before deployment. Relative paths support both `/` and `/<repository>/`. The deployment URL appears in the workflow and Pages settings. See [GitHub's custom Pages workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+### Development and GitHub Pages
 
-Build and preview the deployment locally:
-
-```sh
-npm run build
-node scripts/serve.mjs --dist --port 4174 --base /margin/
-```
-
-Open **http://127.0.0.1:4174/margin/**. The contents of `dist/` also work on other static hosts.
-
-### Verification and source map
+Margin ships as static HTML, CSS, and native JavaScript modules. Fonts and icons are served locally. Running the preview, building, and running unit tests require Node.js 20 or later. Playwright is the development dependency for browser testing.
 
 ```sh
 npm test
-npm install
+npm ci
 npx playwright install chromium firefox webkit
-npm run test:browser
+npm run build
+node scripts/test-browsers.mjs --serve-dist
 ```
 
-Browser tests expect the local preview to be running. For packaged checks, run `npm run build` and `node scripts/test-browsers.mjs --serve-dist`; this starts and stops its own port-4174 server and leaves port 4173 alone. `npm run test:cross-browser` runs the shared cross-browser scenarios; `node scripts/test-browsers.mjs --currency-only` focuses on conversion. `MARGIN_TEST_URL` can point to another preview URL.
+The final command starts its own server at `http://127.0.0.1:4174/margin/`, tests the packaged site on a repository subpath, and stops it. Browser tests use isolated workspaces and controlled exchange-rate responses. They cover calculations and links, mouse/touch/keyboard interaction, themes and languages, storage failures, multiple tabs, backups, and mobile and print layouts.
 
-Tests cover arithmetic, precision, linked totals and cycles, backup remapping, number conventions, custom menus, pointer and keyboard resizing, zoom layering, themes, localization, mobile/print layout, concurrent tabs, recovery, large backups, and a 100-card/2,000-row workspace. Currency checks use controlled API responses to verify manual-only requests, failure/cache behavior, both directions, and edits during requests. Browser contexts use isolated storage, leaving your normal workspace untouched. Screenshots go to `.qa/`.
+- Against a running development preview, use `npm run test:browser` for the full suite or `npm run test:cross-browser` for the shared scenarios. `MARGIN_TEST_URL` selects another preview address. `node scripts/test-browsers.mjs --currency-only` runs conversion scenarios.
+- To inspect the production build yourself, run `npm run build` followed by `node scripts/serve.mjs --dist --port 4174 --base /margin/`. Open the [packaged preview](http://127.0.0.1:4174/margin/).
+- For GitHub Pages, choose **GitHub Actions** as the source under **Settings → Pages**. Push to `main` or run **Deploy Margin to GitHub Pages** manually. The workflow runs unit tests, builds `dist/`, verifies that package in Chromium, Firefox, and WebKit, and publishes it. The deployment job reports the site's URL. [Project workflow](.github/workflows/pages.yml) · [GitHub Pages source settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-| Files | Purpose |
+| Source | Responsibility |
 | --- | --- |
-| `index.html`, `styles.css` | Shell, typography, and responsive layout |
-| `themes.css`, `appearance.js` | Palettes, favicon, and appearance before first paint |
-| `app.mjs` | State, editing, menus, and module wiring |
-| `math.mjs`, `references.mjs`, `mentions.mjs` | Arithmetic, dependency resolution, and mention picker |
-| `canvas.mjs`, `columns.mjs`, `card-layout.mjs`, `line-order.mjs` | Movement, zoom, card and column resizing |
-| `dom.mjs` | DOM reuse and batched text sizing |
-| `model.mjs` | Workspace model, examples, and validation |
-| `storage.mjs`, `history.mjs`, `backups.mjs` | Coordinated saves, recovery, undo, and JSON backups |
-| `exchange-rates.mjs`, `currency-conversion.mjs` | Quote validation/cache and manual conversion |
-| `i18n.mjs` | English and Brazilian Portuguese copy and help |
-| `icons.mjs`, `assets/` | Local icons, fonts, and licenses |
-| `scripts/`, `tests/`, `.github/workflows/pages.yml` | Preview, packaging, verification, and deployment |
+| `index.html`, `styles.css`, `themes.css`, `appearance.js` | App shell, responsive and print layouts, palettes and startup appearance |
+| `app.mjs`, `dom.mjs`, `menu-options.mjs`, `icons.mjs`, `i18n.mjs` | Editing, rendering, menus, icons, interface languages and help |
+| `model.mjs`, `math.mjs`, `references.mjs`, `mentions.mjs` | Workspace schema and validation, expression parser, dependency tracking and mention picker |
+| `canvas.mjs`, `columns.mjs`, `card-layout.mjs`, `line-order.mjs` | Board navigation, card sizing, column widths, and drag-and-drop line order |
+| `storage.mjs`, `history.mjs`, `backups.mjs` | Coordinated saves, recovery, undo/redo, and JSON import/export |
+| `exchange-rates.mjs`, `currency-conversion.mjs` | Quote validation, caching, and per-card conversion |
+| `scripts/`, `tests/`, `.github/workflows/` | Preview server, static build, font maintenance, tests and deployment |
 
-Colors: [Catppuccin](https://github.com/catppuccin/catppuccin) and its [official palettes](https://github.com/catppuccin/palette). [DM Sans](https://github.com/googlefonts/dm-fonts) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) are bundled under the SIL Open Font License; license texts are in `assets/fonts/`.
+DM Sans and JetBrains Mono are bundled under the SIL Open Font License. [DM Sans license](assets/fonts/DM-Sans-OFL.txt) · [JetBrains Mono license](assets/fonts/JetBrains-Mono-OFL.txt)
 
 ---
 
+<a id="pt-br"></a>
+
 ## Português (Brasil)
 
-**Um espaço para pensar.** Margin é uma bancada de calculadoras com anotações. Dê uma nota móvel a cada cenário, mantenha o contexto ao lado dos números e conecte cálculos no mesmo quadro.
+O Margin é uma bancada para fazer contas, registrar o que cada valor representa e comparar cenários. Cada calculadora funciona como uma nota móvel com título, descrição opcional, expressão e anotação em cada linha e um total. Você pode reunir várias calculadoras em um quadro e vincular os totais.
 
-HTML, CSS e JavaScript estáticos, prontos para o GitHub Pages e caminhos de repositório. Sem dependências em produção, conta, analytics, servidor ou chave de API. Fontes e ícones são locais. A conversão consulta uma cotação pública somente quando você clica em **Converter**.
+### Primeiros passos
 
-### Executar localmente
-
-Requer Node.js 20 ou superior. Não é necessário instalar dependências para abrir o aplicativo:
+Na pasta do projeto, execute o comando abaixo com o Node.js 20 ou superior. O servidor de prévia usa apenas a biblioteca padrão do Node.
 
 ```sh
 npm run dev
 ```
 
-Acesse **http://127.0.0.1:4173/**. No PowerShell com execução de scripts desabilitada, use `npm.cmd run dev` ou `node scripts/serve.mjs`. Sirva os arquivos por HTTP: abrir `index.html` diretamente não oferece suporte consistente aos módulos JavaScript.
+Mantenha o terminal aberto e acesse a [bancada local](http://127.0.0.1:4173/). Se o PowerShell bloquear o script do npm, execute `node scripts/serve.mjs`. Para usar outra porta, execute `node scripts/serve.mjs --port 4180`. O endereço aparece no terminal.
 
-### Sua bancada
+No quadro de exemplo em português, **Ritmo do mês** tem um saldo de US$ 1.360 e **Um fim de semana fora** custa US$ 760. **Depois da viagem** usa esses dois totais e mostra que sobram US$ 600. Altere a linha das diárias de `3 × 95` para `3 × 105`. O custo da viagem passa a US$ 790 e o saldo cai para US$ 570.
 
-- Crie quadros com título, descrição, calculadoras e posições independentes. Na primeira visita, o quadro abre com quatro exemplos editáveis. **Depois da viagem** subtrai **Um fim de semana fora** de **Ritmo do mês**. Altere o valor da diária e veja como muda o saldo de US$ 600.
-- Cada linha tem uma operação principal à esquerda, uma expressão no centro e uma anotação à direita. Moedas e operadores usam os mesmos menus temáticos do restante do Margin.
-- Arraste a borda superior para mover a calculadora e o canto inferior direito para redimensionar. Clique duas vezes no canto ou foque a alça do canto e pressione Enter para ajustar a calculadora ao conteúdo. Foque uma alça e use as setas; segure Shift para passos maiores. Calculadoras baixas permitem rolar o conteúdo sem perder o total. **Opções da calculadora → Restaurar tamanho** recupera a largura original e a altura automática.
-- Arraste a divisória entre **Expressão** e **Anotação** para ajustar as colunas de cada calculadora. A divisória reserva espaço para a expressão mais longa, inclusive referências a outras calculadoras. Fórmulas mais largas que o espaço disponível ocupam mais de uma linha. Com a divisória focada, use as setas, Shift para passos maiores e Home/End para os limites. Clique duas vezes para restaurar as proporções. As larguras são salvas, copiadas e exportadas, com suporte a desfazer. Escape cancela um arraste em andamento.
-- Arraste a alça de pontos ao lado da anotação para reordenar uma linha. Clique na alça para ver as opções ou use as setas para cima e para baixo com a alça selecionada. O operador, a anotação e os vínculos acompanham a linha.
-- Anotações quebram linhas e crescem automaticamente. Lista, telas pequenas e impressão mostram todo o conteúdo; a visualização livre recupera os tamanhos salvos.
-- Use **Vincular total** ou digite `@` em uma expressão para reutilizar o total de outra calculadora.
-- Escolha **Catppuccin Latte, Frappé, Macchiato ou Mocha**. O favicon acompanha o tema. Seis cores de destaque identificam as calculadoras. Frappé é o padrão.
-- Alterne a interface entre **English** e **Português (Brasil)**. Títulos, descrições, anotações e fórmulas continuam como você escreveu. Os exemplos são traduzidos apenas ao criar uma área de trabalho nova.
-- Recolha a barra lateral compacta, duplique cenários, copie totais, organize as notas com **Organizar** ou use o enquadramento e a lista. Os controles de zoom ficam à frente das calculadoras.
-- Novos quadros começam em **100%**, com a escala compacta antes exibida em 90%. Botões e Ctrl/Cmd + rolagem usam passos de **10%**, de 20% a 200%. O enquadramento escolhe um passo que comporte as notas. Clique na porcentagem para voltar a 100%; quadros salvos mantêm seu zoom. O zoom nativo preserva a nitidez do texto.
+### Quadros e navegação
 
-### Cálculos e formatos numéricos
+Crie um quadro pela barra lateral. Dê um título e uma descrição a ele e escolha **Nova calculadora** para cada cenário. A barra lateral permite alternar entre os quadros e pode ser recolhida. No menu do quadro, você pode renomear, duplicar, excluir, desfazer e refazer alterações. Já o menu da calculadora permite escolher entre seis cores de destaque, renomear, duplicar, excluir, copiar o total, ajustar o tamanho e configurar a conversão de moedas.
 
-O Margin calcula cada expressão pela precedência matemática usual e depois aplica a operação à esquerda ao total acumulado, de cima para baixo.
+A visualização **Livre** guarda a posição e o tamanho das calculadoras, o nível de zoom e a posição do quadro na tela. **Organizar** distribui as calculadoras em fileiras. **Enquadrar todas as calculadoras** ajusta a visualização para que apareçam juntas. A opção **Lista** facilita a leitura. Em telas pequenas, as calculadoras aparecem em uma única coluna com rolagem. Ao voltar à visualização livre, você recupera a disposição salva.
 
-| Operação | Expressão | Resultado |
-| --- | --- | --- |
-| `=` | `100` | Define o total como 100 |
-| `+` | `3 × 20` | Soma 60: 160 |
-| `−` | `15` | Subtrai 15: 145 |
-| `×` | `1,2` | Multiplica: 174 |
-| `÷` | `2` | Divide: 87 |
+| Controle na visualização livre | Ação |
+| --- | --- |
+| Roda do mouse para cima / para baixo | Aumenta / diminui o zoom no ponto do cursor, inclusive sobre uma calculadora |
+| `Ctrl` + roda do mouse ou `⌘` + roda do mouse | Rola na vertical. Dentro de uma calculadora de altura reduzida, rola primeiro o conteúdo e, ao chegar à borda, o quadro |
+| `Shift` + roda do mouse | Rola na horizontal |
+| `−` / `+` na barra central | Diminui / aumenta o zoom a partir do centro do quadro |
+| `100%` com o ícone de restaurar | Volta ao zoom padrão |
+| Arrastar uma área vazia, usar a ferramenta de mão ou segurar `Espaço` e arrastar | Desloca o quadro em qualquer direção |
 
-Exemplos aceitos: `24 * 8 + 50`, `(300 + 50) / 2`, `2 ^ 3`, `1e3` e `150 × 20%`. Tanto `* / -` quanto `× ÷ −` funcionam. Porcentagens são frações: `20%` equivale a `0,2`; para aumentar o total em 20%, multiplique por `1,2`.
+Um quadro novo começa em **100%**. O zoom varia de **20% a 200%**, em passos de 10 pontos percentuais. Na visualização em lista e em telas pequenas, a roda do mouse mantém a rolagem habitual.
 
-O controle **Entrada / Numbers**, acima das calculadoras, define os separadores de entrada e a formatação dos resultados daquele quadro:
+Arraste a borda superior da calculadora para movê-la e o canto inferior direito para redimensioná-la. Clique duas vezes nesse canto para ajustar o tamanho ao conteúdo. **Restaurar tamanho** recupera a largura padrão e a altura automática. Se você reduzir a altura, o total continua visível. Arraste a divisória entre **Expressão** e **Anotação** para ajustar as colunas, ou clique duas vezes para restaurar a proporção. O título da coluna Expressão continua legível. A divisória reserva espaço para os valores e nomes vinculados, e as expressões longas se distribuem em várias linhas.
 
-| Formato | Exemplo | Significado de `1.234` |
-| --- | --- | --- |
-| Ponto decimal | `1,234.56` | Um inteiro e 234 milésimos |
-| Vírgula decimal | `1.234,56` | Mil duzentos e trinta e quatro |
+### Linhas e operações
 
-Ao trocar, números reconhecidos são convertidos sem perder dígitos nem alterar seus valores, mesmo em fórmulas incompletas. Nomes de calculadoras mencionadas não mudam. Números com separadores inválidos ficam como digitados e passam a usar o novo formato; uma mensagem pede a revisão das linhas. Assim você pode corrigir uma entrada feita na outra convenção sem ficar preso a uma fórmula inválida. Desfazer recupera as expressões e o formato anterior juntos.
+O Margin calcula primeiro a expressão do meio e depois aplica a operação da esquerda ao total acumulado. O cálculo começa em zero e segue de cima para baixo. A anotação acompanha a linha inteira.
 
-Novos quadros usam a convenção do idioma da interface. Quadros antigos mantêm o ponto decimal. Mudar apenas o idioma preserva o formato numérico e as fórmulas do quadro. Linhas vazias são ignoradas; expressões inválidas, divisão por zero e vínculos quebrados suspendem o total até a correção. Expressões são interpretadas por um analisador próprio, nunca executadas como JavaScript.
+| Operação | Expressão | Anotação | Total acumulado |
+| --- | --- | --- | ---: |
+| `=` | `2 × 180` | Passagens para duas pessoas | 360 |
+| `+` | `3 × 95` | Três diárias de hotel | 645 |
+| `+` | `160 + 75` | Alimentação e passeios | 880 |
+| `−` | `120` | Crédito de viagem | 760 |
 
-O menu de moeda oferece números sem moeda, USD, EUR, GBP, BRL e JPY. Ele identifica e formata o total original sem reescrever expressões. Ao copiar um total ou uma conversão, o Margin usa a precisão completa e o separador decimal do quadro, sem agrupar milhares nem incluir o símbolo da moeda. Você pode colar o valor diretamente em outra expressão do mesmo quadro. A exibição arredonda números comuns para até seis casas e moedas para duas (JPY para zero). Valem os limites de ponto flutuante do JavaScript: `0,1 + 0,2` tem valor interno `0.30000000000000004`, exibido como `0,3`. Margin não é um sistema contábil decimal de precisão arbitrária.
+- A operação à esquerda pode definir (`=`), somar, subtrair, multiplicar ou dividir o total. A expressão aceita parênteses, potências (`^`), sinais positivo e negativo, notação científica (`1e3`) e porcentagens. Tanto `* / -` quanto `× ÷ −` funcionam. `150 × 20%` resulta em `30`.
+- Escolha **Adicionar linha** ou pressione `Enter` em uma linha para avançar. Na última linha, a tecla cria uma nova. `Shift + Enter` insere uma linha logo abaixo da atual.
+- Abra **⋯ → Reordenar linhas**, arraste uma alça até a marca de inserção e solte. Escolha **Concluir** quando terminar. Para mover uma única linha, você também pode arrastar o próprio botão ⋯. A operação, a expressão, os vínculos, a anotação e a escolha de incluir ou desconsiderar a linha acompanham a mudança. Cada movimento pode ser desfeito separadamente.
+- Escolha **Desconsiderar no total** para experimentar um cenário sem aquela linha. Ela fica riscada e continua editável. **Incluir no total** volta a usá-la. **Excluir linha** a remove. Linhas vazias ou desconsideradas não entram na soma nem nas demais operações. Uma expressão ativa inválida, uma divisão por zero ou um vínculo quebrado sinaliza a linha que precisa de correção e suspende a exibição do total.
 
-### Totais vinculados
+### Formatos numéricos e totais vinculados
 
-Digite `@`, procure pelo título e clique em uma sugestão, ou use as setas e Enter/Tab. **Vincular total** inicia uma menção na última linha. Por exemplo:
+O controle **Entrada** define como digitar e exibir números em cada quadro. Em **Decimais com ponto**, use `1,234.56`. Em **Decimais com vírgula**, use `1.234,56`. Ao colar `1234567,50` em uma expressão, o valor aparece como `1,234,567.50` ou `1.234.567,50`. Em casos ambíguos, como `1.234`, vale a convenção do quadro. As casas decimais, os zeros finais e os expoentes são preservados ao colar um número. Fórmulas e anotações podem ser coladas como foram escritas.
 
-```text
-@[Orçamento mensal] × 20%
-```
+Ao trocar o formato, o Margin converte os números reconhecidos nas expressões existentes, inclusive nas incompletas. Os nomes das menções são preservados, e o aplicativo avisa quando há separadores que precisam de revisão. Desfazer recupera o formato e as expressões anteriores. Quadros novos seguem a convenção do idioma atual da interface. Quadros antigos sem formato salvo usam o ponto decimal.
 
-A menção usa o **total numérico original** da origem, sem usar sua conversão de moeda. Ela acompanha imediatamente as alterações da origem e dos cálculos que a alimentam. Os vínculos funcionam dentro do mesmo quadro e podem ser combinados com operações, porcentagens e outras menções. Não há conversão implícita de moeda.
+O total pode aparecer como número simples ou em USD, BRL, EUR, GBP ou JPY. Os cálculos usam a precisão de ponto flutuante do JavaScript. Números comuns aparecem com até seis casas decimais, e valores muito pequenos ou muito grandes usam notação científica. As moedas aparecem com duas casas decimais, exceto o iene, exibido em valores inteiros. **Copiar total** copia o valor numérico do cálculo com o separador decimal do quadro, sem símbolo de moeda nem agrupamento de milhares.
 
-Cada menção guarda a calculadora escolhida, mesmo quando duas menções na mesma expressão têm o mesmo nome. Renomear a origem preserva o vínculo e o rótulo original. Títulos repetidos são diferenciados nas sugestões. Excluir uma origem, usar uma origem com erro ou criar uma referência circular mostra um erro em vez de um total parcial. Restaurar a origem com Desfazer recupera o vínculo. Duplicar um quadro ou importar uma cópia redireciona os vínculos para as calculadoras copiadas. Duplicar uma calculadora mantém seus vínculos com as origens existentes.
+Digite `@` em uma expressão e escolha outra calculadora do mesmo quadro. **Vincular total** inicia uma menção na última linha. Por exemplo, `@[Ritmo do mês] - @[Um fim de semana fora]` calcula o saldo após a viagem. A menção acompanha o total numérico original mesmo que a calculadora seja editada ou renomeada. A lista de sugestões distingue calculadoras com o mesmo título. Se a origem for excluída, contiver um erro ou fizer parte de uma referência circular, a linha dependente exibirá um aviso. Desfazer pode recuperar uma origem excluída.
 
-### Reais e dólares
+Duplicar uma calculadora preserva os vínculos com as origens existentes. Ao duplicar ou importar um quadro inteiro, as novas calculadoras ficam vinculadas entre si. Os vínculos usam o valor com a precisão do cálculo e na unidade de origem. Para calcular o câmbio separadamente, use o painel de conversão.
 
-1. Clique em **Converter**, ao lado da moeda, ou em **Opções da calculadora → Converter moeda**.
-2. Escolha **R$ → US$** ou **US$ → R$**. Isso define a moeda de origem e mostra o painel, sem consultar a cotação.
-3. Clique em **Converter** nesse painel para buscar a cotação mais recente e converter o total atual.
+### Conversão entre reais e dólares americanos
 
-O total original e o painel continuam visíveis. Depois de alterar um valor ou total vinculado, clique novamente. Resultado e cotação **nunca são atualizados automaticamente** por temporizador, abertura da página, foco, reconexão ou troca de quadro. Se o valor mudar durante uma consulta, o painel pede outro clique em vez de converter silenciosamente um valor diferente. Cada conversão guarda a cotação usada; converter uma nota não altera o resultado de outra.
+1. Escolha **Converter** ao lado do seletor de moeda ou **Converter moeda** no menu da calculadora.
+2. Escolha **R$ → US$** ou **US$ → R$** para definir a moeda de origem e abrir o painel.
+3. Clique em **Converter** dentro do painel para consultar a cotação mais recente e converter o total atual. Clique novamente depois de alterar um valor ou total vinculado, ou de recarregar a página.
 
-As cotações vêm diretamente por HTTPS da [AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas). O Margin usa a média entre compra e venda: multiplica USD pela taxa para obter BRL, ou divide BRL pela taxa para obter USD. Tarifas, impostos e o spread do banco não estão incluídos. A fonte e a data aparecem no cartão em horário de Brasília; a dica da data informa a última consulta bem-sucedida. Uma cotação anterior ao dia atual fica identificada, inclusive em fins de semana e feriados.
+Cada conversão registra o valor e a cotação usados naquela calculadora. O Margin calcula a média entre os preços de compra e venda do dólar. Para obter reais, multiplica o valor em dólares pela taxa. Para obter dólares, divide o valor em reais pela taxa. O painel mostra a fonte e o horário da cotação no fuso de Brasília e identifica cotações de dias anteriores. Se a consulta falhar, o painel pode usar uma cotação válida salva anteriormente e informa quando isso acontece. A estimativa não inclui tarifas nem impostos. A consulta envia apenas o par de moedas. [Documentação da API de cotações da AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas)
 
-Falhas do serviço, respostas inválidas e tempo limite não impedem os cálculos comuns. Ao clicar em Converter, uma consulta que falhar pode usar a última cotação válida salva, com aviso visível. Sem cotação válida, o resultado convertido fica indisponível. Cotações são armazenadas separadamente da área de trabalho. Preferências de conversão acompanham recarregamento, cópias, duplicação e desfazer; resultados convertidos duram apenas na sessão e exigem novo clique após recarregar. Alternar a origem entre BRL e USD muda a direção; outra moeda desativa a conversão. Notas com conversão têm altura mínima de 360 px.
-
-Somente o par público USD/BRL é consultado; valores, expressões e anotações não são enviados. Cliques simultâneos podem compartilhar uma consulta em andamento. O GitHub Pages não precisa de servidor, segredo ou cotação obtida na compilação.
-
-### Atalhos de teclado
+### Teclado, aparência e ajuda
 
 | Atalho | Ação |
 | --- | --- |
-| `N` | Nova calculadora |
-| `Enter` / `Shift + Enter` em uma linha | Próxima linha / inserir abaixo |
-| `@`, setas e `Enter` ou `Tab` | Inserir um total vinculado |
-| `V` / `H` | Ferramenta de seleção / deslocamento |
-| `Espaço + arrastar` | Deslocar a bancada temporariamente |
-| `Ctrl + rolagem` / `⌘ + rolagem` | Zoom ao redor do cursor |
-| `F` | Enquadrar todas as calculadoras |
-| `Ctrl + Z` / `⌘ + Z` | Desfazer |
-| `Ctrl + Y` / `Ctrl + Shift + Z` | Refazer |
-| `Ctrl + D` / `⌘ + D` | Duplicar a calculadora selecionada |
-| `Delete` | Excluir a calculadora selecionada |
-| Setas em uma alça; Shift para passos maiores | Mover, redimensionar ou ajustar colunas |
-| `?` | Ajuda |
-| `Escape` | Fechar um menu ou cancelar um arraste |
+| `N` | Criar uma calculadora |
+| `V` / `H` / `F` | Selecionar, deslocar o quadro ou enquadrar todas as calculadoras |
+| `Ctrl + D` / `Delete` | Duplicar ou excluir a calculadora selecionada |
+| `Ctrl + Z` / `Ctrl + Shift + Z` ou `Ctrl + Y` | Desfazer / refazer |
+| Setas na alça de mover ou redimensionar a calculadora | Mover ou redimensionar. Segure `Shift` para passos maiores |
+| `Enter` na alça de redimensionamento | Ajustar a calculadora ao conteúdo |
+| `←` / `→` na divisória das colunas | Ajustar a largura. Segure `Shift` para passos maiores ou use `Home` / `End` para alcançar os limites |
+| `↑` / `↓` na alça de uma linha | Mover a linha selecionada pelo teclado |
+| `↑` / `↓` e depois `Enter` ou `Tab` nas sugestões de menção | Escolher a calculadora a vincular |
+| `Esc` / `?` | Fechar um menu ou cancelar um arraste / abrir a ajuda |
 
-Atalhos de letras não interferem na digitação. Dentro de campos de texto, desfazer usa o histórico nativo do navegador; fora deles, usa o histórico da área de trabalho. Seleções com o mouse não deixam contornos nos controles de moeda e operador; a navegação pelo teclado mantém o foco visível.
+No macOS, use `⌘` nos atalhos com Ctrl. Os atalhos de letras funcionam fora dos campos de texto. Durante a digitação, o navegador controla o histórico de edição do campo. **Uma ajudinha**, na barra lateral, abre um guia por assunto e explica os ícones de salvamento.
 
-### Dados salvos e cópias
+O idioma da interface pode ser inglês ou português brasileiro. Títulos, anotações, fórmulas e formatos numéricos já definidos permanecem como você os deixou. Os temas são Catppuccin Latte, Frappé (padrão), Macchiato e Mocha. O ícone da aba e a cor usada pelo navegador acompanham o tema. [Paletas do Catppuccin](https://catppuccin.com/palette/)
 
-A área de trabalho é salva automaticamente no `localStorage` deste navegador. Não há contas nem sincronização entre dispositivos. Outro navegador, dispositivo ou origem tem dados separados; limpar os dados do site apaga o trabalho salvo. Use **Exportar → Exportar área de trabalho** para guardar cópias. **Importar uma área de trabalho** adiciona quadros. **Restaurar uma cópia** mostra seu conteúdo antes de substituir a área de trabalho, permite baixar a versão atual e oferece desfazer. **Imprimir este quadro** produz uma versão limpa para impressão.
+### Salvamento, cópias de segurança e privacidade
 
-Abas da mesma origem coordenam gravações com Web Locks e verificam a revisão salva antes de escrever. Cada aba lembra qual quadro estava aberto ao recarregar. Ela recebe as alterações salvas em outras abas e combina edições em quadros diferentes. Alterações concorrentes no mesmo quadro abrem a opção **Revisar**, que permite baixar sua versão, carregar a versão salva ou manter as duas em quadros separados. Atualizações remotas limpam históricos antigos. Ao ocultar ou fechar uma aba com mudanças pendentes, o aplicativo tenta salvar uma recuperação separada, sem substituir os dados compartilhados; uma recuperação inequívoca pode continuar automaticamente, enquanto cópias ambíguas são oferecidas para revisão.
+O Margin salva a área de trabalho no `localStorage` deste navegador, associado à origem do site. Cada aba lembra o quadro aberto por meio do `sessionStorage`. Na barra superior, o relógio indica que há um salvamento em andamento, a marca de verificação confirma que os dados foram salvos e o alerta indica que algo precisa de atenção. A animação respeita a preferência por movimento reduzido. Limpar os dados do site apaga a cópia local. Um arquivo JSON permite transferir a área de trabalho para outro navegador ou dispositivo.
 
-A recuperação também depende do armazenamento do navegador. Se uma restauração falhar, a área de trabalho atual e seu histórico permanecem disponíveis. Você pode cancelar ou tentar restaurar de novo. Dados ilegíveis são preservados; uma restauração explícita guarda o original em outra chave. Navegadores sem Web Locks mantêm a sessão utilizável e exportável. Preferências de aparência são separadas e não são substituídas por importações ou desfazer.
+| Opção do menu Exportar | O que faz |
+| --- | --- |
+| **Exportar área de trabalho** | Baixa um JSON com a data no nome e todos os quadros, calculadoras, linhas, anotações, vínculos e posições |
+| **Importar uma área de trabalho** | Acrescenta os quadros da cópia à área atual, atribui novos identificadores e ajusta os vínculos entre as calculadoras |
+| **Restaurar uma cópia** | Mostra o conteúdo da cópia e permite baixar a versão atual antes da substituição. A restauração pode ser desfeita |
+| **Imprimir este quadro** | Abre a visualização de impressão do quadro atual com o conteúdo completo das calculadoras |
 
-Limites: **50 quadros, 200 calculadoras por quadro e 200 linhas por calculadora**. Importação e exportação usam os mesmos limites estruturais, sem um limite de tamanho menor só para importar. É possível restaurar uma cópia completa com 50 quadros. Desfazer mantém até 60 estados em um orçamento de 8 MiB, preservando o mais recente mesmo quando uma área de trabalho excede esse tamanho. Editar uma fórmula recalcula a própria calculadora e as que dependem dela, inclusive por meio de outros vínculos. Editar uma anotação preserva os totais.
+As preferências de aparência e a cotação em cache ficam armazenadas separadamente. A cópia de segurança guarda a direção da conversão. Os resultados convertidos duram apenas a sessão da página. Dentro do repositório, guarde arquivos pessoais em `backups/` ou `private/`. As regras cobrem exportações do Margin com data no nome, arquivos JSON avulsos na raiz, exceto os metadados do npm, arquivos locais de ambiente, dependências e saídas geradas. [Regras do .gitignore](.gitignore)
 
-### GitHub Pages
+Abas abertas na mesma origem coordenam as gravações pela API Web Locks. Alterações feitas em quadros diferentes são combinadas automaticamente. Se duas abas editarem o mesmo quadro, **Revisar** permite baixar a versão local, carregar a versão salva ou manter as duas em quadros separados. O Margin também tenta guardar uma cópia de recuperação das alterações pendentes ao ocultar ou fechar uma aba. Se o armazenamento estiver indisponível ou cheio, exporte a sessão atual para guardar seu trabalho.
 
-1. Adicione esta pasta a um repositório do GitHub, incluindo `.github/workflows/pages.yml`. O `.gitignore` exclui `node_modules`, `.qa` e `dist`.
-2. Envie para a branch `main`.
-3. Em **Settings → Pages → Build and deployment → Source**, escolha **GitHub Actions**.
-4. Execute **Actions → Deploy Margin to GitHub Pages** ou envie outro commit.
+Cada área de trabalho comporta até **50 quadros**, **200 calculadoras por quadro** e **200 linhas por calculadora**. Títulos aceitam 100 caracteres, descrições e anotações aceitam 300, e expressões aceitam 1.000. O histórico permite desfazer até 60 estados anteriores dentro de um limite de 8 MiB. A cópia mais recente é preservada mesmo se a área de trabalho exceder esse tamanho.
 
-O workflow instala as dependências de teste e Chromium, Firefox e WebKit, executa os testes unitários, gera `dist/` e verifica o site empacotado em um caminho de repositório antes de publicar. Caminhos relativos funcionam em `/` e `/<repositório>/`. A URL aparece no workflow e nas configurações do Pages. Consulte o [guia de workflows do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+### Desenvolvimento e GitHub Pages
 
-Para empacotar e visualizar localmente:
-
-```sh
-npm run build
-node scripts/serve.mjs --dist --port 4174 --base /margin/
-```
-
-Acesse **http://127.0.0.1:4174/margin/**. O conteúdo de `dist/` também funciona em outras hospedagens estáticas.
-
-### Verificação e organização do código
+O Margin usa HTML e CSS estáticos e módulos nativos de JavaScript. As fontes e os ícones acompanham o site. Para iniciar a prévia, gerar o pacote ou executar os testes unitários, use o Node.js 20 ou superior. O Playwright é a dependência de desenvolvimento usada nos testes de navegador.
 
 ```sh
 npm test
-npm install
+npm ci
 npx playwright install chromium firefox webkit
-npm run test:browser
+npm run build
+node scripts/test-browsers.mjs --serve-dist
 ```
 
-Os testes de navegador esperam a prévia local aberta. Para verificar o pacote, execute `npm run build` e `node scripts/test-browsers.mjs --serve-dist`; o comando inicia e encerra seu próprio servidor na porta 4174, sem afetar a 4173. `npm run test:cross-browser` executa os cenários compartilhados entre navegadores; `node scripts/test-browsers.mjs --currency-only` verifica apenas conversões. `MARGIN_TEST_URL` permite usar outra URL.
+O último comando inicia um servidor em `http://127.0.0.1:4174/margin/`, verifica o site empacotado no caminho de um repositório e encerra o servidor. Os testes de navegador usam áreas de trabalho isoladas e respostas controladas da API de câmbio. Eles cobrem cálculos e vínculos, interações por mouse, toque e teclado, temas e idiomas, falhas de armazenamento, múltiplas abas, cópias de segurança e os layouts para celular e impressão.
 
-Os testes cobrem aritmética, precisão, vínculos e ciclos, remapeamento de cópias, formatos numéricos, menus, redimensionamento por mouse e teclado, sobreposição do zoom, temas, tradução, celular/impressão, abas simultâneas, recuperação, cópias grandes e um quadro com 100 calculadoras/2.000 linhas. Conversões usam respostas controladas da API para verificar consultas apenas por clique, falhas/cache, ambas as direções e edições durante consultas. Os navegadores de teste têm armazenamento isolado e não alteram sua área de trabalho normal. Capturas ficam em `.qa/`.
+- Com a prévia de desenvolvimento em execução, use `npm run test:browser` para a suíte completa ou `npm run test:cross-browser` para os cenários comuns aos três navegadores. A variável `MARGIN_TEST_URL` permite escolher outro endereço. `node scripts/test-browsers.mjs --currency-only` executa os cenários de conversão.
+- Para examinar o pacote de produção, execute `npm run build` e depois `node scripts/serve.mjs --dist --port 4174 --base /margin/`. Acesse a [prévia do pacote](http://127.0.0.1:4174/margin/).
+- No GitHub Pages, selecione **GitHub Actions** como fonte em **Settings → Pages**. Envie um commit para `main` ou execute **Deploy Margin to GitHub Pages** manualmente. O fluxo executa os testes unitários, gera `dist/`, verifica o pacote no Chromium, Firefox e WebKit e publica o site. O endereço aparece na etapa de implantação. [Fluxo de publicação do projeto](.github/workflows/pages.yml) · [Configuração da fonte do GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 | Arquivos | Função |
 | --- | --- |
-| `index.html`, `styles.css` | Estrutura, tipografia e layout responsivo |
-| `themes.css`, `appearance.js` | Paletas, favicon e aparência antes da primeira pintura |
-| `app.mjs` | Estado, edição, menus e integração dos módulos |
-| `math.mjs`, `references.mjs`, `mentions.mjs` | Aritmética, dependências e seletor de menções |
-| `canvas.mjs`, `columns.mjs`, `card-layout.mjs`, `line-order.mjs` | Movimento, zoom e redimensionamento |
-| `dom.mjs` | Reutilização de elementos e ajuste de texto |
-| `model.mjs` | Modelo, exemplos e validação |
-| `storage.mjs`, `history.mjs`, `backups.mjs` | Gravação coordenada, recuperação, desfazer e cópias JSON |
-| `exchange-rates.mjs`, `currency-conversion.mjs` | Validação/cache de cotações e conversão manual |
-| `i18n.mjs` | Textos e ajuda em inglês e português brasileiro |
-| `icons.mjs`, `assets/` | Ícones locais, fontes e licenças |
-| `scripts/`, `tests/`, `.github/workflows/pages.yml` | Prévia, empacotamento, verificação e publicação |
+| `index.html`, `styles.css`, `themes.css`, `appearance.js` | Estrutura da interface, layouts responsivos e de impressão, paletas e aparência inicial |
+| `app.mjs`, `dom.mjs`, `menu-options.mjs`, `icons.mjs`, `i18n.mjs` | Edição, exibição de elementos, menus, ícones, idiomas e ajuda |
+| `model.mjs`, `math.mjs`, `references.mjs`, `mentions.mjs` | Estrutura e validação dos dados, interpretação de expressões, dependências e sugestões de menções |
+| `canvas.mjs`, `columns.mjs`, `card-layout.mjs`, `line-order.mjs` | Navegação no quadro, tamanho das calculadoras, largura das colunas e reordenação de linhas por arraste |
+| `storage.mjs`, `history.mjs`, `backups.mjs` | Gravações coordenadas, recuperação, histórico de alterações e importação e exportação em JSON |
+| `exchange-rates.mjs`, `currency-conversion.mjs` | Validação e armazenamento de cotações e conversão por calculadora |
+| `scripts/`, `tests/`, `.github/workflows/` | Servidor de prévia, geração do site estático, manutenção de fontes, testes e publicação |
 
-Cores: [Catppuccin](https://github.com/catppuccin/catppuccin) e suas [paletas oficiais](https://github.com/catppuccin/palette). [DM Sans](https://github.com/googlefonts/dm-fonts) e [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) são distribuídas sob a SIL Open Font License; as licenças estão em `assets/fonts/`.
+As fontes DM Sans e JetBrains Mono são distribuídas sob a SIL Open Font License. [Licença da DM Sans](assets/fonts/DM-Sans-OFL.txt) · [Licença da JetBrains Mono](assets/fonts/JetBrains-Mono-OFL.txt)

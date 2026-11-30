@@ -6,22 +6,32 @@ export const LANGUAGES = [
 ];
 let language = globalThis.document?.documentElement.lang === 'pt-BR' ? 'pt-BR' : 'en';
 const english = {
+  'page.description': 'A little space to work things out. Arrange annotated calculators, explore your what-ifs, and give every number a little context.',
   'footer.tip': 'More than a number. Try <code>24 × 8 + 50</code> in any line.',
   'empty.description': 'A budget, a big plan, a back-of-the-envelope thought.<br />Give it a little space of its own.'
 };
 const portuguese = {
-  'Reorder line {number}': 'Reordenar linha {number}',
+  'page.description': 'Um espaço para fazer as contas. Organize calculadoras com anotações, explore cenários e dê contexto a cada número.',
+  'Options for line {number}': 'Opções da linha {number}',
+  'Line options': 'Opções da linha',
+  'Line options · drag to reorder': 'Opções da linha · arraste para reordenar',
+  'Exclude from total': 'Desconsiderar no total',
+  'Include in total': 'Incluir no total',
+  'Excluded from total': 'Linha desconsiderada no total',
+  'Line excluded from the total.': 'A linha deixou de contar no total.',
+  'Line included in the total.': 'A linha voltou a contar no total.',
   'Reorder lines': 'Reordenar linhas',
-  'Move line up': 'Mover linha para cima',
-  'Move line down': 'Mover linha para baixo',
+  'Move line {number}': 'Mover a linha {number}',
+  'Drag to reorder lines.': 'Arraste para reordenar.',
+  'Done': 'Concluir',
   'Line moved to position {number} of {count}.': 'Linha movida para a posição {number} de {count}.',
-  'Drag to reorder, use the arrow keys, or click for options': 'Arraste para reordenar, use as setas ou clique para ver as opções',
   'Drag to resize or double-click to fit content': 'Arraste para redimensionar ou clique duas vezes para ajustar ao conteúdo',
   'Fit to content': 'Ajustar ao conteúdo',
-  'Save status': 'Status do salvamento',
+  'Saved': 'Salvo',
+  'Needs attention': 'Requer atenção',
   'Your latest changes are saved in this browser.': 'Suas últimas alterações estão salvas neste navegador.',
   'Margin is saving your changes.': 'O Margin está salvando suas alterações.',
-  'Check the warning in the toolbar. Export a backup if saving fails, or choose Review if another tab has edits.': 'Confira o aviso na barra superior. Exporte uma cópia se o salvamento falhar ou escolha Revisar se houver alterações em outra aba.',
+  'Check the warning in the toolbar. Export a backup if saving fails, or choose Review if another tab has edits.': 'Confira o aviso na barra superior. Se houver uma falha ao salvar, exporte uma cópia de segurança. Se houver alterações em outra aba, escolha Revisar.',
   'Set': 'Definir',
   'Add': 'Somar',
   'Subtract': 'Subtrair',
@@ -46,12 +56,12 @@ const portuguese = {
   'Link total': 'Vincular total',
   'Link a calculator total': 'Vincular o total de uma calculadora',
   'Type @ in an expression to link a total': 'Digite @ em uma expressão para vincular um total',
-  'No other calculators match.': 'Nenhuma outra calculadora encontrada.',
+  'No other calculators match.': 'Nenhuma calculadora corresponde à busca.',
   'Circular calculator reference.': 'Referência circular entre calculadoras.',
-  'Choose a calculator from the @ suggestions.': 'Escolha uma calculadora nas sugestões de @.',
+  'Choose a calculator from the @ suggestions.': 'Digite @ e escolha uma das calculadoras sugeridas.',
   'Linked calculator is missing.': 'A calculadora vinculada não foi encontrada.',
   'Linked calculator has an error.': 'A calculadora vinculada contém um erro.',
-  'Number format changed. Unrecognized numbers were kept as typed; review the highlighted lines.': 'Formato alterado. Números não reconhecidos foram mantidos como digitados; revise as linhas destacadas.',
+  'Number format changed. Unrecognized numbers were kept as typed; review the highlighted lines.': 'Formato alterado. Os números não reconhecidos foram mantidos como você os digitou. Revise as linhas destacadas.',
   'Convert currency': 'Converter moeda',
   'Convert currency · R$ / US$': 'Converter moeda · R$ / US$',
   'Currency conversion': 'Conversão de moedas',
@@ -67,11 +77,11 @@ const portuguese = {
   'Saved rate · could not refresh.': 'Cotação salva · não foi possível atualizar.',
   'Could not load the rate. Try refreshing.': 'Não foi possível consultar a cotação. Tente atualizar.',
   'Saved rate · awaiting a fresh check.': 'Cotação salva · aguardando uma nova consulta.',
-  'Latest available quote; no quote for today yet.': 'Última cotação disponível; ainda não há cotação de hoje.',
+  'Latest available quote; no quote for today yet.': 'Esta é a última cotação disponível. Ainda não há cotação de hoje.',
   'Choose the currency of your total. The converted amount appears below it.': 'Escolha a moeda do seu total. O valor convertido aparece logo abaixo.',
   'Total in Brazilian reais': 'Total em reais brasileiros',
   'Total in US dollars': 'Total em dólares americanos',
-  'Uses the latest available market midpoint. Fees and taxes are not included.': 'Usa a cotação mais recente, pela média entre compra e venda. Não inclui tarifas e impostos.',
+  'Uses the latest available market midpoint. Fees and taxes are not included.': 'Usa a média entre as cotações de compra e venda mais recentes, sem tarifas nem impostos.',
   'Numbers: {example}': 'Entrada: {example}',
   'Number input format': 'Formato de entrada dos números',
   'Input: comma decimals, period thousands': 'Entrada: vírgula para decimais e ponto para milhares',
@@ -85,8 +95,8 @@ const portuguese = {
   'Use a period for decimals and commas for thousands: 1,500.25.': 'Use ponto para decimais e vírgula para milhares: 1,500.25.',
   'Full-precision total: {total}': 'Total com precisão completa: {total}',
   'Changes in another tab · review': 'Alterações em outra aba · revisar',
-  'Another tab saved changes. Your edits are safe here; review both versions.': 'Outra aba salvou alterações. Suas edições continuam aqui; revise as duas versões.',
-  'A recovery copy of unsaved work is available.': 'Há uma cópia de recuperação de trabalho não salvo.',
+  'Another tab saved changes. Your edits are safe here; review both versions.': 'Outra aba salvou alterações. Suas edições continuam aqui. Revise as duas versões.',
+  'A recovery copy of unsaved work is available.': 'Há uma cópia de recuperação com alterações que ainda não foram salvas.',
   'Review': 'Revisar',
   'Changes in another tab': 'Alterações em outra aba',
   'Your edits have not replaced the version saved in another tab. Keep both as separate boards, or load the saved version and discard these local edits.': 'Suas edições não substituíram a versão salva em outra aba. Mantenha ambas em quadros separados ou carregue a versão salva e descarte estas edições locais.',
@@ -94,19 +104,21 @@ const portuguese = {
   'Load saved version': 'Carregar versão salva',
   'Keep both versions': 'Manter as duas versões',
   'Both versions are saved as separate boards.': 'As duas versões foram salvas em quadros separados.',
-  'Loaded the saved workspace.': 'Área de trabalho salva carregada.',
+  'Loaded the saved workspace.': 'A versão salva da área de trabalho foi carregada.',
   'There is not enough room to keep both versions. Export this version before loading the saved workspace.': 'Não há espaço para manter as duas versões. Exporte esta versão antes de carregar a área de trabalho salva.',
-  'This browser cannot safely save shared workspaces. Export a backup to keep your work.': 'Este navegador não consegue salvar com segurança entre abas. Exporte uma cópia para guardar seu trabalho.',
+  'This browser cannot safely save shared workspaces. Export a backup to keep your work.': 'Este navegador não consegue coordenar o salvamento entre abas com segurança. Exporte uma cópia para guardar seu trabalho.',
   'Another tab saved changes. Review them before restoring your backup.': 'Outra aba salvou alterações. Revise-as antes de restaurar sua cópia.',
   'Recover unsaved work': 'Recuperar trabalho não salvo',
   'Restore a workspace': 'Restaurar uma área de trabalho',
   'Restore a backup': 'Restaurar uma cópia',
-  'This backup contains {boards} boards and {calculators} calculators.': 'Esta cópia contém {boards} quadros e {calculators} calculadoras.',
+  'This backup contains {boards} and {calculators}.': 'Esta cópia contém {boards} e {calculators}.',
+  '{count} board': '{count} quadro',
+  '{count} boards': '{count} quadros',
   'Restoring replaces your current workspace. You can download the current version first, or undo the restore afterward.': 'A restauração substitui a área de trabalho atual. Você pode baixar a versão atual primeiro ou desfazer a restauração depois.',
   'Download current workspace': 'Baixar área de trabalho atual',
   'Restore workspace': 'Restaurar área de trabalho',
   'Workspace restored.': 'Área de trabalho restaurada.',
-  'Adding this backup would exceed 50 boards. You can restore it instead.': 'Adicionar esta cópia ultrapassaria 50 quadros. Você pode restaurá-la.',
+  'Adding this backup would exceed 50 boards. You can restore it instead.': 'Adicionar esta cópia ultrapassaria o limite de 50 quadros. Você pode restaurar a cópia para substituir a área de trabalho.',
   'Restore': 'Restaurar',
   'Cancel': 'Cancelar',
   'Skip to workspace': 'Ir para a área de trabalho',
@@ -126,7 +138,7 @@ const portuguese = {
   'Board details': 'Detalhes do quadro',
   'Board title': 'Título do quadro',
   'Board description': 'Descrição do quadro',
-  'Give this board a little context…': 'Adicione um contexto para este quadro…',
+  'Give this board a little context…': 'Descreva este quadro…',
   'Arrange calculators neatly': 'Organizar as calculadoras',
   'Tidy up': 'Organizar',
   'New calculator': 'Nova calculadora',
@@ -143,11 +155,12 @@ const portuguese = {
   'Canvas controls': 'Controles da área de trabalho',
   'Select and move cards (V)': 'Selecionar e mover calculadoras (V)',
   'Select tool': 'Ferramenta de seleção',
-  'Pan canvas (H or hold Space)': 'Deslocar a área de trabalho (H ou segure Espaço)',
+  'Pan canvas (H or hold Space)': 'Deslocar a área de trabalho (pressione H ou mantenha a barra de espaço pressionada)',
   'Pan tool': 'Ferramenta de deslocamento',
   'Zoom out': 'Diminuir zoom',
   'Zoom in': 'Aumentar zoom',
   'Reset to 100%': 'Voltar a 100%',
+  'Reset zoom to 100%': 'Restaurar o zoom para 100%',
   'Fit all calculators (F)': 'Enquadrar todas as calculadoras (F)',
   'Fit all calculators': 'Enquadrar todas as calculadoras',
   'LITTLE TIP': 'DICA',
@@ -177,7 +190,7 @@ const portuguese = {
   'Not saved · export a backup': 'Não salvo · exporte uma cópia',
   'Saving…': 'Salvando…',
   'Browser storage is unavailable. Export a backup to keep your work.': 'O armazenamento do navegador está indisponível. Exporte uma cópia para guardar seu trabalho.',
-  'Your saved workspace could not be opened. It has been left untouched; export this session to keep new work.': 'Não foi possível abrir os dados salvos. Eles foram preservados; exporte esta sessão para guardar o novo trabalho.',
+  'Your saved workspace could not be opened. It has been left untouched; export this session to keep new work.': 'Não foi possível abrir a área de trabalho salva. Seus dados foram preservados. Exporte esta sessão para guardar as novas alterações.',
   'Nothing to undo yet.': 'Ainda não há nada para desfazer.',
   'One step back.': 'Alteração desfeita.',
   'Nothing to redo yet.': 'Ainda não há nada para refazer.',
@@ -191,7 +204,6 @@ const portuguese = {
   'Line {number} operation': 'Operação da linha {number}',
   'Line {number} expression': 'Expressão da linha {number}',
   'Line {number} annotation': 'Anotação da linha {number}',
-  'Delete line {number}': 'Excluir linha {number}',
   '= Set': '= Definir',
   '+ Add': '+ Somar',
   '− Subtract': '− Subtrair',
@@ -199,11 +211,11 @@ const portuguese = {
   '÷ Divide': '÷ Dividir',
   'A little context…': 'Um pouco de contexto…',
   'Delete line': 'Excluir linha',
-  'Move {name}; use arrow keys': 'Mover {name}; use as teclas de seta',
+  'Move {name}; use arrow keys': 'Mover {name} com as setas',
   'Drag to move · arrow keys also work': 'Arraste para mover · as teclas de seta também funcionam',
-  'Resize {name}; use arrow keys': 'Redimensionar {name}; use as teclas de seta',
+  'Resize {name}; use arrow keys': 'Redimensionar {name} com as setas',
   'Drag to resize · arrow keys also work': 'Arraste para redimensionar · as teclas de seta também funcionam',
-  '{name} resized to {width} × {height}.': '{name} redimensionado para {width} × {height}.',
+  '{name} resized to {width} × {height}.': 'Novo tamanho de {name}: {width} × {height}.',
   'Reset size': 'Restaurar tamanho',
   'Calculator size reset.': 'Tamanho da calculadora restaurado.',
   'Options for {name}': 'Opções de {name}',
@@ -261,10 +273,10 @@ const portuguese = {
   'Board removed.': 'Quadro excluído.',
   'Make room before restoring this board.': 'Libere espaço antes de restaurar este quadro.',
   'Board restored.': 'Quadro restaurado.',
-  'A little backup for peace of mind.': 'Uma cópia de segurança para ficar tranquilo.',
+  'A little backup for peace of mind.': 'Cópia de segurança exportada.',
   'Import would exceed 50 boards. Make room first.': 'A importação ultrapassaria 50 quadros. Libere espaço primeiro.',
-  '{count} board imported. Welcome back.': '{count} quadro importado. Boas-vindas de volta.',
-  '{count} boards imported. Welcome back.': '{count} quadros importados. Boas-vindas de volta.',
+  '{count} board imported. Welcome back.': '{count} quadro importado.',
+  '{count} boards imported. Welcome back.': '{count} quadros importados.',
   'That file is not valid JSON. Choose a Margin backup.': 'Este arquivo não é um JSON válido. Escolha uma cópia do Margin.',
   'This is not a valid Margin workspace. Choose a JSON backup exported from Margin.': 'Este não é um arquivo válido do Margin. Escolha uma cópia JSON exportada pelo Margin.',
   'Fix the highlighted line before copying the total.': 'Corrija a linha destacada antes de copiar o total.',
@@ -282,11 +294,11 @@ const portuguese = {
   'Print this board': 'Imprimir este quadro',
   'Export and import': 'Exportação e importação',
   'Give your board a name.': 'Dê um nome ao seu quadro.',
-  '{name} moved.': '{name} movido.',
+  '{name} moved.': 'Posição de {name} atualizada.',
   'Enter a number or expression.': 'Digite um número ou uma expressão.',
   'This expression is too long.': 'Esta expressão é longa demais.',
   'Use commas for thousands: 1,500.': 'Use vírgulas para milhares: 1,500. Para decimais, use ponto: 1.5.',
-  'Use numbers, + − × ÷ ^, %, and parentheses.': 'Use números, + − × ÷ ^, %, e parênteses.',
+  'Use numbers, + − × ÷ ^, %, and parentheses.': 'Use números, parênteses e os operadores + − × ÷ ^ e %.',
   'Try a shorter expression.': 'Tente uma expressão mais curta.',
   'This result is outside the supported range.': 'Este resultado está fora do intervalo permitido.',
   'Too many nested operations.': 'Há operações aninhadas demais.',
@@ -305,20 +317,20 @@ const portuguese = {
   'A place to call home': 'Um lugar para morar',
   'Groceries + coffee': 'Mercado + café',
   'The subscriptions': 'Assinaturas',
-  'A gift to future me': 'Um presente para o futuro',
+  'A gift to future me': 'Uma reserva para o meu futuro',
   'A weekend away': 'Um fim de semana fora',
   'Two people. Three days. No alarm clocks.': 'Duas pessoas. Três dias. Sem despertador.',
   'Flights for two': 'Passagens para dois',
   'A cozy little stay': 'Uma estadia aconchegante',
   'Good food, of course': 'Comida boa, é claro',
-  'A little wandering': 'Um pouco de passeio',
+  'A little wandering': 'Passeios pela cidade',
   'That travel credit': 'Aquele crédito de viagem',
   'After the trip': 'Depois da viagem',
   'Change the hotel price to see what you’ll have left.': 'Mude a diária do hotel e veja quanto sobra.',
   'Monthly balance': 'Saldo do mês',
   'Trip cost': 'Custo da viagem',
   'The side project': 'O projeto paralelo',
-  'Good work deserves a little working out.': 'Um bom trabalho merece boas contas.',
+  'Good work deserves a little working out.': 'As contas por trás do projeto.',
   'Design · 48 hours': 'Design · 48 horas',
   'Development': 'Desenvolvimento',
   'Tools & resources': 'Ferramentas e recursos',
@@ -336,7 +348,7 @@ export function t(source, values = {}) {
   return message.replace(/\{(\w+)\}/g, (match, key) => Object.hasOwn(values, key) ? String(values[key]) : match);
 }
 export function localizeStatic(root = document) {
-  for (const [marker, attribute] of [['data-i18n', null], ['data-i18n-label', 'aria-label'], ['data-i18n-title', 'title'], ['data-i18n-placeholder', 'placeholder']]) {
+  for (const [marker, attribute] of [['data-i18n', null], ['data-i18n-label', 'aria-label'], ['data-i18n-title', 'title'], ['data-i18n-placeholder', 'placeholder'], ['data-i18n-content', 'content']]) {
     root.querySelectorAll(`[${marker}]`).forEach((element) => {
       const text = t(element.getAttribute(marker));
       if (attribute) element.setAttribute(attribute, text);
@@ -349,15 +361,99 @@ export function localizeStatic(root = document) {
 
 function saveHelp() {
   const entries = [
-    ['check-circle', 'saved', 'Your latest changes are saved in this browser.'],
-    ['clock', 'saving', 'Margin is saving your changes.'],
-    ['alert', 'warning', 'Check the warning in the toolbar. Export a backup if saving fails, or choose Review if another tab has edits.']
+    ['check-circle', 'saved', 'Saved', 'Your latest changes are saved in this browser.'],
+    ['clock', 'saving', 'Saving…', 'Margin is saving your changes.'],
+    ['alert', 'warning', 'Needs attention', 'Check the warning in the toolbar. Export a backup if saving fails, or choose Review if another tab has edits.']
   ];
-  return `<div class="help-section-title">${t('Save status')}</div><ul class="save-legend">${entries.map(([symbol, phase, message]) =>
-    `<li data-phase="${phase}">${icon(symbol)}<span>${t(message)}</span></li>`).join('')}</ul>`;
+  return `<ul class="save-legend">${entries.map(([symbol, phase, label, message]) =>
+    `<li data-phase="${phase}">${icon(symbol)}<div><strong>${t(label)}</strong> ${t(message)}</div></li>`).join('')}</ul>`;
 }
 
-export function helpContent() {
-  if (language === 'pt-BR') return `<p class="help-intro">Margin é um espaço para pensar com números. Dê uma calculadora a cada ideia e fique à vontade.</p><div class="help-example"><strong>+</strong><code>3 × 95</code><span>Uma estadia aconchegante</span></div><div class="help-copy">O <strong>operador à esquerda</strong> altera o total acumulado. No <strong>centro</strong> fica o número ou a expressão. À <strong>direita</strong>, a anotação que dá contexto à conta. Tudo é editável.</div><div class="help-section-title">Um pouco além da aritmética</div><div class="help-copy">Use <code>+ − × ÷</code> (ou <code>* /</code>), parênteses, potências <code>2 ^ 3</code> e porcentagens <code>150 × 20%</code>. As expressões seguem a ordem usual das operações. Os operadores à esquerda são aplicados de cima para baixo; <code>=</code> define um novo total inicial. Uma porcentagem é uma fração: <code>20% = 0.2</code>.<br /><br />Cada quadro tem um <strong>formato de entrada</strong>, indicado no botão Entrada acima das calculadoras. Escolha vírgula para decimais (<code>1.500,25</code>) ou <strong>ponto para decimais</strong> (<code>1,500.25</code>). Esse formato controla a entrada e a exibição dos resultados. Ao trocar, números reconhecidos são convertidos sem alterar seus valores, mesmo em fórmulas incompletas. Números com separadores inválidos são mantidos como digitados e passam a usar o novo formato; revise as linhas indicadas. Mudar apenas o idioma preserva o formato do quadro, suas expressões e anotações. Novos quadros usam o formato do idioma atual.</div><div class="help-section-title">Totais conectados e colunas ajustáveis</div><div class="help-copy">Digite <code>@</code> em uma expressão e escolha uma calculadora do mesmo quadro, ou clique em <strong>Vincular total</strong>. Use o vínculo em fórmulas como <code>@[Orçamento] × 20%</code>. Cada menção guarda a calculadora escolhida, mesmo que outra passe a usar o mesmo nome. No quadro inicial, mude a diária em <strong>Um fim de semana fora</strong> e veja o saldo em <strong>Depois da viagem</strong>. Os vínculos usam o total numérico original. Excluir a origem ou criar um ciclo mostra um erro; Desfazer pode restaurar o vínculo. Arraste a divisória entre Expressão e Anotação ou foque-a e use as setas. A divisória reserva espaço para a expressão mais longa, incluindo os vínculos. Fórmulas maiores que a área disponível ocupam mais de uma linha. Clique duas vezes na divisória para restaurar as proporções.</div>${saveHelp()}<div class="help-section-title">Encontre seu ritmo</div><div class="shortcut-grid"><span class="shortcut">Nova calculadora <kbd>N</kbd></span><span class="shortcut">Próxima linha <kbd>Enter</kbd></span><span class="shortcut">Inserir linha <kbd>Shift Enter</kbd></span><span class="shortcut">Deslocar área <kbd>Espaço + arrastar</kbd></span><span class="shortcut">Enquadrar tudo <kbd>F</kbd></span><span class="shortcut">Zoom <kbd>Ctrl + rolagem</kbd></span><span class="shortcut">Desfazer / refazer <kbd>Ctrl Z / Y</kbd></span><span class="shortcut">Duplicar calculadora <kbd>Ctrl D</kbd></span><span class="shortcut">Selecionar / deslocar <kbd>V / H</kbd></span><span class="shortcut">Abrir este guia <kbd>?</kbd></span></div><div class="help-copy">Arraste a alça de pontos ao lado da anotação para reordenar uma linha. Você também pode clicar na alça e escolher para onde mover ou usar as setas para cima e para baixo com a alça selecionada. A conta segue a nova ordem.<br /><br />Arraste uma calculadora pela borda superior. Arraste o canto inferior direito para redimensionar; calculadoras menores permitem rolar o conteúdo e mantêm o total visível. Para ajustar a largura e a altura ao conteúdo, clique duas vezes no canto inferior direito ou selecione a alça do canto e pressione Enter. Foque uma das alças e use as setas; segure Shift para passos maiores. Escolha Restaurar tamanho no menu da calculadora para voltar ao tamanho original. Em telas pequenas, as calculadoras ficam em uma lista. No Mac, use ⌘ no lugar de Ctrl. Clique na porcentagem do zoom para voltar a 100%.</div><div class="help-footnote">Tudo fica salvo neste navegador. Cada aba lembra o quadro aberto. Edições em quadros diferentes são combinadas automaticamente. Se duas abas editarem o mesmo quadro ao mesmo tempo, você poderá revisar e manter as duas versões. Cópias de recuperação protegem edições pendentes ao recarregar.<br /><br />Exporte uma cópia JSON para guardar ou transferir seu trabalho. Importar adiciona quadros; Restaurar uma cópia substitui a área de trabalho após uma confirmação e permite desfazer. Anotações longas quebram linhas automaticamente. O seletor de moeda define a unidade do total. Para converter reais e dólares, clique no botão <strong>Converter moeda</strong> ao lado do seletor, ou use o menu da calculadora. Escolha R$ → US$ ou US$ → R$ e clique em <strong>Converter</strong> abaixo do total. A cotação e o resultado só são atualizados por esse botão. Depois de alterar a conta, clique novamente. Não há consultas automáticas ao abrir, voltar à aba ou aguardar. A AwesomeAPI fornece a média entre compra e venda, sem tarifas ou impostos. A data da cotação fica visível; use Converter para consultar novamente. Sem conexão, a última cotação salva fica identificada. Apenas o par de moedas é consultado; seus valores e anotações ficam no navegador. Copiar total usa a precisão completa e o separador decimal do quadro. Cole o número diretamente em outra expressão desse quadro.<br /><br />Feito com as paletas <a href="https://catppuccin.com/palette/" target="_blank" rel="noopener noreferrer">Catppuccin</a> e um pouco de espaço para pensar.</div>`;
-  return `<p class="help-intro">Margin is a place to think with numbers. Give each idea its own calculator, then make yourself at home.</p><div class="help-example"><strong>+</strong><code>3 × 95</code><span>A cozy little stay</span></div><div class="help-copy">The <strong>left operator</strong> changes your running total. The <strong>middle</strong> is a number or expression. The <strong>right</strong> is the story behind it. Everything is editable.</div><div class="help-section-title">A little more than arithmetic</div><div class="help-copy">Use <code>+ − × ÷</code> (or <code>* /</code>), parentheses, powers <code>2 ^ 3</code>, and percentages <code>150 × 20%</code>. Expressions follow the usual order of operations. Left operators run from top to bottom; <code>=</code> sets a new starting total. A percentage is a fraction: <code>20% = 0.2</code>.<br /><br />Each board has its own <strong>number input format</strong>, shown in the Numbers button above the calculators. Choose period decimals (<code>1,500.25</code>) or comma decimals (<code>1.500,25</code>). This setting controls both input and result formatting. Switching converts recognized numbers without changing their values, even in unfinished formulas. Numbers with invalid separators stay as typed and use the new format; review the indicated lines. Changing only the interface language preserves the board’s number syntax, expressions, and notes. New boards use the current language’s format.</div><div class="help-section-title">Connected totals and adjustable columns</div><div class="help-copy">Type <code>@</code> in an expression and choose a calculator on the same board, or click <strong>Link total</strong>. Use the link in formulas such as <code>@[Budget] × 20%</code>. Each mention keeps the calculator you chose, even if another calculator later uses that title. On the starter board, change the nightly rate in <strong>A weekend away</strong> and watch <strong>After the trip</strong> update. Links use the source’s original numeric total. Deleting a source or creating a cycle shows an error; Undo can restore the link. Drag the divider between Expression and Annotation, or focus it and use the arrow keys. The divider leaves room for the longest expression, including linked names. Formulas wider than the available space wrap onto another line. Double-click the divider to reset the proportions.</div>${saveHelp()}<div class="help-section-title">Find your flow</div><div class="shortcut-grid"><span class="shortcut">New calculator <kbd>N</kbd></span><span class="shortcut">Next line <kbd>Enter</kbd></span><span class="shortcut">Insert a line <kbd>Shift Enter</kbd></span><span class="shortcut">Pan canvas <kbd>Space + drag</kbd></span><span class="shortcut">Fit everything <kbd>F</kbd></span><span class="shortcut">Zoom <kbd>Ctrl + scroll</kbd></span><span class="shortcut">Undo / redo <kbd>Ctrl Z / Y</kbd></span><span class="shortcut">Duplicate card <kbd>Ctrl D</kbd></span><span class="shortcut">Select / pan <kbd>V / H</kbd></span><span class="shortcut">Open this guide <kbd>?</kbd></span></div><div class="help-copy">Drag the dotted grip beside an annotation to reorder that line. You can also click the grip for move options, or focus it and use the Up and Down arrows. The calculation runs in the new order.<br /><br />Drag a calculator by its top edge. Drag its bottom-right corner to resize; shorter cards scroll their contents and keep the total visible. Double-click the bottom-right corner, or focus it and press Enter, to fit the width and height to the contents. Focus either handle and use arrow keys; hold Shift for bigger steps. Choose Reset size in the calculator menu to restore the original size. On a small screen, your cards become a scrollable list. Use ⌘ in place of Ctrl on Mac. Click the zoom percentage to return to 100%.</div><div class="help-footnote">Everything saves in this browser. Each tab remembers its open board. Changes to different boards merge automatically. If two tabs edit the same board at the same time, you can review and keep both versions. Recovery copies protect pending edits when reloading.<br /><br />Export a JSON backup to keep or transfer your work. Import adds boards; Restore a backup replaces the workspace after confirmation and supports undo. Long annotations wrap automatically. The currency selector sets the unit of the total. To convert reais and dollars, click <strong>Convert currency</strong> beside the selector, or use the calculator menu. Choose R$ → US$ or US$ → R$, then click <strong>Convert</strong> below the total. The quote and result update only through this button. Click again after editing the calculation. Opening the app, returning to a tab, and waiting never request a rate. AwesomeAPI supplies the midpoint between bid and ask, excluding fees and taxes. The quote date stays visible; use Convert to check again. Offline, the last saved quote is clearly marked. Only the currency pair is requested; your amounts and notes stay in the browser. Copy total uses full precision and the board’s decimal separator. Paste the number directly into another expression on that board.<br /><br />Made with the <a href="https://catppuccin.com/palette/" target="_blank" rel="noopener noreferrer">Catppuccin</a> palettes and a little room to breathe.</div>`;
+export function helpContent(expandLines = true) {
+  // Each pair shares the same markup and topic order in both languages.
+  const text = (en, pt) => language === 'pt-BR' ? pt : en;
+  const paragraph = (en, pt) => `<p>${text(en, pt)}</p>`;
+  const topic = (title, symbol, body, open = false) => `
+    <details class="help-topic"${open ? ' open' : ''}>
+      <summary><h3>${icon(symbol)}<span>${title}</span>${icon('chevron-down', 'topic-chevron')}</h3></summary>
+      <div class="topic-body">${body}</div>
+    </details>`;
+  const shortcuts = [
+    [t('New calculator'), 'N'],
+    [text('Next line', 'Próxima linha'), 'Enter'],
+    [text('Insert a line below', 'Inserir linha abaixo'), 'Shift + Enter'],
+    [text('Select / pan', 'Selecionar / deslocar'), 'V / H'],
+    [text('Pan while dragging', 'Deslocar ao arrastar'), text('Hold Space', 'Segure Espaço')],
+    [t('Fit all calculators'), 'F'],
+    [text('Zoom at the pointer', 'Ajustar o zoom no ponto do cursor'), text('Mouse wheel', 'Roda do mouse')],
+    [text('Scroll vertically', 'Rolar na vertical'), text('Ctrl + wheel', 'Ctrl + roda do mouse')],
+    [text('Scroll horizontally', 'Rolar na horizontal'), text('Shift + wheel', 'Shift + roda do mouse')],
+    [t('Undo'), 'Ctrl + Z'],
+    [text('Redo', 'Refazer'), 'Ctrl + Shift + Z'],
+    [t('Duplicate calculator'), 'Ctrl + D'],
+    [text('Close a menu or cancel a drag', 'Fechar um menu ou cancelar um arraste'), 'Esc'],
+    [t('A little help'), '?']
+  ];
+  return `<div class="help-guide">
+    <p class="help-intro">${text('Choose a topic to see how it works on your board.', 'Escolha um assunto para ver como usar o recurso no seu quadro.')}</p>
+    ${topic(text('Calculator lines', 'Linhas da calculadora'), 'note', `
+      ${paragraph('Pick an operator on the left, enter a number or expression in the middle, and describe it on the right. Each row updates the running total, from top to bottom.',
+        'Escolha a operação à esquerda, digite um número ou uma expressão no centro e acrescente uma anotação à direita. Cada linha atualiza o total acumulado, de cima para baixo.')}
+      <div class="help-example"><strong>+</strong><code>3 × 95</code><span>${text('Three nights at a hotel', 'Três diárias de hotel')}</span></div>
+      ${paragraph('This line adds 285 to the total. Use <code>=</code> to set a new starting value. Press <kbd>Enter</kbd> to move to the next line or create one at the end.',
+        'Essa linha soma 285 ao total. Use <code>=</code> para definir um novo valor inicial. Pressione <kbd>Enter</kbd> para ir à próxima linha ou criar uma no fim da lista.')}
+      ${paragraph('Open <strong>⋯ → Reorder lines</strong> to show drag handles. Drag a handle to the insertion mark, release it, then choose <strong>Done</strong>. For a quick move, drag ⋯ directly. With the keyboard, focus a handle and use the Up or Down arrow.',
+        'Abra <strong>⋯ → Reordenar linhas</strong> para ver as alças. Arraste uma alça até a marca de inserção, solte e escolha <strong>Concluir</strong>. Para mover uma linha rapidamente, arraste o próprio botão ⋯. Pelo teclado, selecione uma alça com Tab e use as setas para cima e para baixo.')}
+      ${paragraph('The same menu lets you delete the line or choose <strong>Exclude from total</strong>. An excluded line is crossed out and stays editable. Choose <strong>Include in total</strong> to use it again.',
+        'Nesse mesmo menu, você pode excluir a linha ou escolher <strong>Desconsiderar no total</strong>. A linha fica riscada e continua editável. Escolha <strong>Incluir no total</strong> para voltar a usá-la.')}
+    `, expandLines)}
+    ${topic(text('Numbers and expressions', 'Números e expressões'), 'plus', `
+      ${paragraph('Expressions follow the usual order of operations. Try <code>(24 + 6) × 2</code>, <code>2 ^ 3</code> for a power, or <code>150 × 20%</code> for a percentage. You can also type <code>*</code> and <code>/</code> to multiply and divide.',
+        'As expressões seguem a ordem usual das operações. Experimente <code>(24 + 6) × 2</code>, <code>2 ^ 3</code> para uma potência ou <code>150 × 20%</code> para uma porcentagem. Você também pode usar <code>*</code> e <code>/</code> para multiplicar e dividir.')}
+      ${paragraph('The <strong>Numbers</strong> button sets the separators for this board. Choose period decimals (<code>1,234.50</code>) or comma decimals (<code>1.234,50</code>). Pasting a number into an expression adds the matching thousands separator. An ambiguous number such as <code>1.234</code> follows the board’s setting.',
+        'O botão <strong>Entrada</strong> define os separadores do quadro. Use ponto para decimais (<code>1,234.50</code>) ou vírgula (<code>1.234,50</code>). Ao colar um número em uma expressão, o Margin insere o separador de milhares correspondente. Um número ambíguo como <code>1.234</code> segue o formato do quadro.')}
+      ${paragraph('Changing formats converts recognized numbers, even in unfinished expressions. Review any numbers flagged for invalid separators. Changing the interface language preserves existing boards. New boards use the current language’s format.',
+        'Ao trocar o formato, o Margin converte os números reconhecidos, mesmo em expressões incompletas. Revise os números com separadores inválidos. Alterar o idioma da interface preserva os quadros existentes. Novos quadros usam o formato do idioma atual.')}
+      ${paragraph('<strong>Copy total</strong> copies the full numeric precision with the board’s decimal separator. You can paste the result straight into another expression.',
+        '<strong>Copiar total</strong> copia todos os dígitos disponíveis e usa o separador decimal do quadro. Você pode colar o resultado diretamente em outra expressão.')}
+    `)}
+    ${topic(text('Linked totals', 'Totais vinculados'), 'link', `
+      ${paragraph('Type <code>@</code> in an expression and choose a calculator on this board, or click <strong>Link total</strong>. You can use the link in a formula such as <code>@[Budget] × 20%</code>.',
+        'Digite <code>@</code> em uma expressão e escolha uma calculadora do mesmo quadro ou clique em <strong>Vincular total</strong>. Você pode usar o vínculo em uma fórmula como <code>@[Orçamento] × 20%</code>.')}
+      ${paragraph('Each link follows the original numeric total, even if the calculator is renamed or another one has the same title. In the starter board, change the nightly rate in <strong>A weekend away</strong> and watch <strong>After the trip</strong> update.',
+        'Cada vínculo acompanha o total na moeda ou unidade original, mesmo que a calculadora mude de nome ou tenha o mesmo título de outra. No quadro inicial, altere a diária em <strong>Um fim de semana fora</strong> e veja o saldo mudar em <strong>Depois da viagem</strong>.')}
+      ${paragraph('A missing source or a circular link shows an error on its line. Undo can restore a deleted source.', 'Se a calculadora de origem for excluída ou se houver uma referência circular, a linha exibirá um erro. Use Desfazer para recuperar uma calculadora excluída.')}
+    `)}
+    ${topic(text('Moving and resizing', 'Mover e redimensionar'), 'resize', `
+      ${paragraph('<strong>Cards.</strong> Drag the top edge to move a calculator or the bottom-right corner to resize it. Double-click that corner, or focus it and press Enter, to fit the contents. The calculator menu also offers <strong>Reset size</strong>. Short cards scroll inside and keep the total visible.',
+        '<strong>Calculadoras.</strong> Arraste a borda superior para mover a calculadora ou o canto inferior direito para redimensioná-la. Clique duas vezes nesse canto ou selecione-o com Tab e pressione Enter para ajustar o tamanho ao conteúdo. O menu da calculadora também oferece a opção <strong>Restaurar tamanho</strong>. Quando a altura é reduzida, você pode rolar o conteúdo sem perder o total de vista.')}
+      ${paragraph('<strong>Columns.</strong> Drag the divider between Expression and Annotation. It leaves room for the Expression heading and the longest entry that fits. Long expressions and annotations wrap. Double-click the divider to reset it.',
+        '<strong>Colunas.</strong> Arraste a divisória entre Expressão e Anotação. Ela reserva espaço para o título Expressão e para a entrada mais longa que couber. Expressões e anotações longas ocupam mais de uma linha. Clique duas vezes na divisória para restaurar a largura padrão.')}
+      ${paragraph('Focus a card handle or column divider and use the arrow keys for small adjustments. Hold Shift for larger steps.',
+        'Selecione uma alça da calculadora ou a divisória das colunas com Tab e use as setas para fazer pequenos ajustes. Mantenha Shift pressionada para ajustes maiores.')}
+      ${paragraph('In Freeform, the wheel zooms in or out at the pointer in 10% steps. Hold Ctrl (or ⌘) to scroll vertically, including inside a short card. Hold Shift to scroll horizontally. The <strong>100%</strong> reset button is in the centered toolbar. List view and small screens use ordinary scrolling.',
+        'Na visualização livre, a roda do mouse ajusta o zoom de 10 em 10 pontos percentuais a partir da posição do cursor. Segure Ctrl (ou ⌘) para rolar na vertical, inclusive dentro de uma calculadora de altura reduzida. Segure Shift para rolar na horizontal. O botão <strong>100%</strong> na barra central restaura o zoom. Na visualização em lista e em telas pequenas, a rolagem funciona normalmente.')}
+    `)}
+    ${topic(t('Currency conversion'), 'exchange', `
+      ${paragraph('The currency menu sets the unit shown beside the total. To convert between reais and US dollars, click <strong>Convert</strong> beside that menu. Choose <strong>R$ → US$</strong> or <strong>US$ → R$</strong>, then click <strong>Convert</strong> below the total.',
+        'O menu de moedas define a unidade exibida no total. Para converter entre reais e dólares americanos, clique em <strong>Converter</strong> ao lado desse menu. Escolha <strong>R$ → US$</strong> ou <strong>US$ → R$</strong> e clique em <strong>Converter</strong> abaixo do total.')}
+      ${paragraph('Click again after editing the calculation or to check the latest quote. The panel shows the quote date in Brasília time and identifies a cached quote if the service is unavailable.',
+        'Clique novamente após alterar o cálculo ou para consultar a cotação mais recente. O painel mostra a data e a hora da cotação no horário de Brasília e avisa quando usa uma cotação salva porque o serviço está indisponível.')}
+      ${paragraph('AwesomeAPI supplies the midpoint between the buying and selling rates, excluding fees and taxes. The request contains only the currency pair. Your amounts and notes stay in this browser.',
+        'A AwesomeAPI fornece as cotações de compra e venda. O Margin usa a média entre as duas, sem tarifas nem impostos. A consulta envia apenas o par de moedas. Seus valores e anotações ficam neste navegador.')}
+    `)}
+    ${topic(text('Saving and backups', 'Salvamento e cópias de segurança'), 'check-circle', `
+      ${paragraph('The icon in the top bar shows the save status for this browser.', 'O ícone na barra superior indica se suas alterações foram salvas neste navegador.')}
+      ${saveHelp()}
+      ${paragraph('In <strong>Export</strong>, export a JSON backup to keep or transfer your work. <strong>Import a workspace</strong> adds boards. <strong>Restore a backup</strong> replaces the workspace after confirmation. You can undo a restore.',
+        'No menu <strong>Exportar</strong>, salve uma cópia de segurança em JSON para guardar ou transferir seu trabalho. <strong>Importar uma área de trabalho</strong> adiciona quadros. <strong>Restaurar uma cópia</strong> substitui a área de trabalho após sua confirmação. Você pode desfazer a restauração.')}
+      ${paragraph('Each tab remembers its open board. Edits to different boards merge automatically. If two tabs change the same board, choose <strong>Review</strong> to compare your options and keep both versions. Recovery copies can help recover pending edits after a reload.',
+        'Cada aba lembra qual quadro estava aberto. Alterações em quadros diferentes são combinadas automaticamente. Se duas abas alterarem o mesmo quadro, escolha <strong>Revisar</strong> para ver as opções e manter as duas versões. Uma cópia de recuperação pode ajudar a recuperar alterações pendentes depois que a página for recarregada.')}
+    `)}
+    ${topic(text('Keyboard shortcuts', 'Atalhos de teclado'), 'enter', `
+      ${paragraph('On a Mac, use ⌘ in place of Ctrl. Letter shortcuts are available when you are outside a text field.', 'No Mac, use ⌘ no lugar de Ctrl. Os atalhos de letras funcionam quando o cursor está fora de um campo de texto.')}
+      <dl class="shortcut-grid">${shortcuts.map(([action, keys]) => `<div class="shortcut"><dt>${action}</dt><dd><kbd>${keys}</kbd></dd></div>`).join('')}</dl>
+    `)}
+    <footer class="help-footnote">${text('Margin uses the', 'O Margin usa as paletas do')} <a href="https://catppuccin.com/palette/" target="_blank" rel="noopener noreferrer">Catppuccin</a>${text(' palettes.', '.')}</footer>
+  </div>`;
 }

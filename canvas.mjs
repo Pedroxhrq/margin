@@ -3,8 +3,9 @@ import { autosizeCard, fitContentWidth } from './card-layout.mjs';
 import { MIN_CARD_WIDTH, MAX_CARD_WIDTH, minimumCardHeight, MAX_CARD_HEIGHT, BASE_CANVAS_SCALE, MIN_ZOOM, MAX_ZOOM } from './model.mjs';
 import { t } from './i18n.mjs';
 
-export function createCanvasController({ canvas, world, board, cardElement, isStacked, snapshot, finishEdit, closePopover, checkpoint, pushHistory, saveSoon, renderWorld, announce, toast, selectCard, suppressNextClick, afterGesture }) {
-  let tool = 'select', spaceHeld = false, gesture, wheelZoomDelta = 0, lastWheelZoomTime = 0;
+export function createCanvasController({ canvas, world, board, cardElement, isStacked, editingLayout, snapshot, finishEdit, closePopover, checkpoint, pushHistory, saveSoon, renderWorld, announce, toast, selectCard, suppressNextClick, afterGesture }) {
+  let tool = 'select', spaceHeld = false, gesture;
+  let wheelZoomDelta = 0, lastWheelZoomTime = 0, lastWheelDirection = 0;
   const cardById = id => board().cards.find(card => card.id === id);
 function setCardSize(card, width, height) {
   width = Math.max(MIN_CARD_WIDTH, Math.min(MAX_CARD_WIDTH, Math.round(width)));
@@ -52,6 +53,7 @@ function zoomTo(next, anchorX = canvas.clientWidth / 2, anchorY = canvas.clientH
   if (isStacked()) return;
   const camera = board().camera;
   const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(next * 1000) / 1000));
+  if (zoom === camera.zoom) return;
   camera.x = anchorX - ((anchorX - camera.x) / camera.zoom) * zoom;
   camera.y = anchorY - ((anchorY - camera.y) / camera.zoom) * zoom;
   camera.zoom = zoom;
@@ -112,7 +114,7 @@ function setTool(next) {
 
 // Pointer capture keeps moving and resizing reliable outside a card or the canvas.
 canvas.addEventListener('pointerdown', (event) => {
-  if (isStacked() || gesture || event.button > 1 || event.target.closest('.canvas-controls')) return;
+  if (isStacked() || gesture || event.button > 1 || event.target.closest('.canvas-controls, [data-reorder-row] .card-topline')) return;
   const resizing = event.button === 0 && event.target.closest('.resize-handle');
   const dragging = event.target.closest('.card-topline');
   const pan = !resizing && (tool === 'hand' || spaceHeld || event.button === 1 || (event.target === canvas || event.target === world));
@@ -193,33 +195,46 @@ canvas.addEventListener('dblclick', event => {
   if (handle && event.button === 0) fitCardToContent(cardById(handle.closest('[data-card]').dataset.card));
 });
 canvas.addEventListener('wheel', (event) => {
-  if (isStacked()) return;
-  if (gesture) { event.preventDefault(); return; }
-  const content = event.target.closest('.card-content');
-  if (!event.ctrlKey && !event.metaKey && !event.shiftKey && content && content.scrollHeight > content.clientHeight + 1) return;
+  const vertical = event.ctrlKey || event.metaKey;
+  const stacked = isStacked();
+  if (stacked && !vertical) return;
   event.preventDefault();
+  if (gesture || editingLayout()) return;
   closePopover();
-  const multiplier = event.deltaMode === 1 ? 18 : event.deltaMode === 2 ? canvas.clientHeight : 1;
-  if (event.ctrlKey || event.metaKey) {
-    const delta = event.deltaY * multiplier;
-    if (!delta) return;
-    if (event.timeStamp - lastWheelZoomTime > 180 || Math.sign(delta) !== Math.sign(wheelZoomDelta)) wheelZoomDelta = 0;
-    lastWheelZoomTime = event.timeStamp;
-    wheelZoomDelta += delta;
-    // Accumulate small trackpad movements so a pinch doesn't jump through every step.
-    if (Math.abs(wheelZoomDelta) >= 40) {
-      const rect = canvas.getBoundingClientRect();
-      stepZoom(-Math.sign(wheelZoomDelta), event.clientX - rect.left, event.clientY - rect.top);
-      wheelZoomDelta = 0;
-    }
-  } else {
+  const mode = event.deltaMode;
+  const horizontal = !vertical && (event.shiftKey || !event.deltaY);
+  if (vertical || horizontal) {
     wheelZoomDelta = 0;
-    board().camera.x -= (event.shiftKey ? event.deltaY : event.deltaX) * multiplier;
-    board().camera.y -= (event.shiftKey ? 0 : event.deltaY) * multiplier;
-    board().camera.x = Math.max(-100000, Math.min(100000, board().camera.x));
-    board().camera.y = Math.max(-100000, Math.min(100000, board().camera.y));
-    applyCamera();
-    saveSoon();
+    lastWheelDirection = 0;
+    const pageSize = horizontal ? canvas.clientWidth : canvas.clientHeight;
+    const unit = mode === 1 ? 18 : mode === 2 ? pageSize : 1;
+    // Some browsers already translate Shift + wheel into a horizontal delta.
+    const distance = (horizontal ? event.deltaX || event.deltaY : event.deltaY) * unit;
+    if (!distance) return;
+    if (stacked) { canvas.scrollTop += distance; return; }
+    const camera = board().camera;
+    const content = vertical && event.target.closest('.card-content');
+    if (content && (distance < 0 ? content.scrollTop > 0 : content.scrollTop + content.clientHeight < content.scrollHeight - 1)) {
+      content.scrollTop += distance / (camera.zoom * BASE_CANVAS_SCALE);
+      return;
+    }
+    const axis = horizontal ? 'x' : 'y';
+    const position = Math.max(-100000, Math.min(100000, camera[axis] - distance));
+    if (position !== camera[axis]) { camera[axis] = position; applyCamera(); saveSoon(); }
+    return;
+  }
+  // Respond to the first notch even at low sensitivity, then accumulate smooth trackpad deltas.
+  const delta = mode === 0 ? event.deltaY : event.deltaY * 40;
+  const direction = Math.sign(delta);
+  const newGesture = direction !== lastWheelDirection || event.timeStamp - lastWheelZoomTime > 180;
+  if (newGesture) wheelZoomDelta = 0;
+  lastWheelDirection = direction;
+  lastWheelZoomTime = event.timeStamp;
+  wheelZoomDelta += delta;
+  if (newGesture || Math.abs(wheelZoomDelta) >= 40) {
+    const rect = canvas.getBoundingClientRect();
+    stepZoom(-direction, event.clientX - rect.left, event.clientY - rect.top);
+    wheelZoomDelta = 0;
   }
 }, { passive: false });
 

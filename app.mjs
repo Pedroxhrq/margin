@@ -1,4 +1,4 @@
-import { convertExpression, formatInputNumber, formatNumber as formatValue } from './math.mjs';
+import { convertExpression, formatInputNumber, formatNumber as formatValue, numberPasteEdit } from './math.mjs';
 import { createBoardCalculator } from './references.mjs';
 import { createMentionPicker } from './mentions.mjs';
 import { createColumnResizer } from './columns.mjs';
@@ -40,7 +40,7 @@ let mobileSidebarOpen = false;
 const history = createHistory();
 let state;
 let toastTimer;
-let toastAction;
+let currentToast;
 let editSession;
 let selectedId;
 let popoverAnchor;
@@ -83,7 +83,7 @@ const store = createWorkspaceStore({
     }
   },
   status: setSaveStatus,
-  notice: message => toast(message, null, null, 9000),
+  notice: message => toast(message, { duration: 9000 }),
   conflictChanged: updateSyncNotice,
   recoveryChanged: items => { recoveryList = items; updateSyncNotice(); }
 });
@@ -142,18 +142,28 @@ function setSaveStatus(message, failed = false) {
   if (status.dataset.phase === phase && status.title === text) return;
   status.dataset.phase = phase;
   status.title = text;
-  status.classList.toggle('unsaved', failed);
-  const symbol = { warning: 'alert', saving: 'clock', saved: 'check-circle' }[phase];
-  status.innerHTML = `${icon(symbol)}<span class="${failed ? 'save-warning' : 'sr-only'}">${escape(text)}</span>`;
+  const label = $('#save-message');
+  label.className = failed ? 'save-warning' : 'sr-only';
+  if (label.textContent !== text) label.textContent = text;
 }
 function saveSoon() { renderCards.invalidate(selectedId); store.schedule(); }
 
-function toast(message, actionLabel, action, duration = 4200) {
+function renderToast() {
+  if (!currentToast) return;
+  const { message, actionLabel, values } = currentToast;
+  $('#toast').innerHTML = `${icon('check')}<span>${h(message, values)}</span>${actionLabel ? `<button class="toast-action" data-action="toast-action">${h(actionLabel)}</button>` : ''}`;
+}
+function hideToast() {
   clearTimeout(toastTimer);
-  toastAction = action;
-  $('#toast').innerHTML = `${icon('check')}<span>${h(message)}</span>${actionLabel ? `<button class="toast-action" data-action="toast-action">${h(actionLabel)}</button>` : ''}`;
+  $('#toast').hidden = true;
+  currentToast = null;
+}
+function toast(message, { actionLabel, action, duration = 4200, values } = {}) {
+  clearTimeout(toastTimer);
+  currentToast = { message, actionLabel, action, values };
+  renderToast();
   $('#toast').hidden = false;
-  toastTimer = setTimeout(() => { $('#toast').hidden = true; toastAction = null; }, duration);
+  toastTimer = setTimeout(hideToast, duration);
 }
 function announce(message) { $('#announcer').textContent = ''; requestAnimationFrame(() => { $('#announcer').textContent = t(message); }); }
 
@@ -163,13 +173,24 @@ function renderSidebar() {
 }
 
 const operationSymbol = value => ({ '=': '=', '+': '+', '-': '−', '*': '×', '/': '÷' })[value];
-function rowMarkup(row, index, rows) {
-  return `<div class="calculation-row" data-row="${row.id}">
-    <button class="row-operator" data-field="operator" data-action="operator-menu" data-operation="${row.operator}" aria-haspopup="dialog" aria-label="${h('Line {number} operation', { number: index + 1 })}">${operationSymbol(row.operator)}</button>
-    <div class="expression-cell"><textarea class="expression-input" data-field="expression" aria-label="${h('Line {number} expression', { number: index + 1 })}" aria-describedby="error-${row.id}" placeholder="0" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1000" rows="1">
+function rowControl(row, index, count, reordering = false) {
+  const description = row.excluded ? `aria-describedby="excluded-${row.id}"` : '';
+  if (reordering) {
+    return `<button class="row-options row-grip" aria-label="${h('Move line {number}', { number: index + 1 })}" aria-keyshortcuts="ArrowUp ArrowDown" title="${h('Drag to move · arrow keys also work')}" ${description}>${icon('grip')}</button>`;
+  }
+  const title = count === 1 ? 'Line options' : 'Line options · drag to reorder';
+  return `<button class="row-options" data-action="line-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="${h('Options for line {number}', { number: index + 1 })}" title="${h(title)}" ${description}>${icon('more')}</button>`;
+}
+function rowMarkup(row, index, rows, reordering = false) {
+  const excludedId = `excluded-${row.id}`;
+  const stateDescription = row.excluded ? `aria-describedby="${excludedId}"` : '';
+  return `<div class="calculation-row${row.excluded ? ' is-excluded' : ''}" data-row="${row.id}">
+    <button class="row-operator" data-field="operator" data-action="operator-menu" data-operation="${row.operator}" aria-haspopup="dialog" aria-label="${h('Line {number} operation', { number: index + 1 })}" ${stateDescription}>${operationSymbol(row.operator)}</button>
+    <div class="expression-cell"><textarea class="expression-input" data-field="expression" aria-label="${h('Line {number} expression', { number: index + 1 })}" aria-describedby="error-${row.id}${row.excluded ? ' ' + excludedId : ''}" placeholder="0" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1000" rows="1">
 ${escape(row.expression)}</textarea><span class="line-result" hidden></span></div>
-    <span class="row-divider" data-column-resize aria-hidden="true"></span><textarea class="annotation-input" data-field="annotation" aria-label="${h('Line {number} annotation', { number: index + 1 })}" title="${escape(row.annotation)}" placeholder="${h('A little context…')}" maxlength="300" rows="1">${escape(row.annotation)}</textarea>
-    <div class="row-tools"><button class="row-grip" data-action="line-menu" aria-haspopup="dialog" aria-label="${h('Reorder line {number}', { number: index + 1 })}" title="${h('Drag to reorder, use the arrow keys, or click for options')}" ${rows.length < 2 ? 'disabled' : ''}>${icon('grip')}</button><button class="row-delete" data-action="delete-row" aria-label="${h('Delete line {number}', { number: index + 1 })}" title="${h('Delete line')}">${icon('close')}</button></div>
+    <span class="row-divider" data-column-resize aria-hidden="true"></span><textarea class="annotation-input" data-field="annotation" aria-label="${h('Line {number} annotation', { number: index + 1 })}" ${stateDescription} title="${escape(row.annotation)}" placeholder="${h('A little context…')}" maxlength="300" rows="1">${escape(row.annotation)}</textarea>
+    ${rowControl(row, index, rows.length, reordering)}
+    ${row.excluded ? `<span class="sr-only" id="${excludedId}">${h('Excluded from total')}</span>` : ''}
     <span class="row-error" id="error-${row.id}" hidden></span>
   </div>`;
 }
@@ -177,7 +198,8 @@ ${escape(row.expression)}</textarea><span class="line-result" hidden></span></di
 function cardMarkup(card, index) {
   const name = card.title || t('calculator');
   return `<article class="calculator" data-card="${card.id}" data-column-ratio="${card.columnRatio}" aria-label="${escape(card.title || t('Untitled calculation'))}" style="--accent:var(--${card.color});--card-width:${card.width}px;--card-height:${card.height === null ? 'auto' : `${card.height}px`};left:${card.x}px;top:${card.y}px">
-    <div class="card-topline" data-drag="${card.id}">${icon('note')}<span class="card-category">${h('CALCULATOR {number}', { number: String(index + 1).padStart(2, '0') })}</span><button class="icon-button drag-handle" aria-label="${h('Move {name}; use arrow keys', { name })}" title="${h('Drag to move · arrow keys also work')}">${icon('grip')}</button><button class="icon-button card-menu-button" data-action="card-menu" aria-label="${h('Options for {name}', { name })}" aria-haspopup="dialog">${icon('more')}</button></div>
+    <div class="card-topline" data-drag="${card.id}">${icon('note')}<span class="card-category">${h('CALCULATOR {number}', { number: String(index + 1).padStart(2, '0') })}</span><button class="icon-button drag-handle" aria-label="${h('Move {name}; use arrow keys', { name })}" title="${h('Drag to move · arrow keys also work')}">${icon('grip')}</button><button class="icon-button card-menu-button" data-action="card-menu" aria-label="${h('Options for {name}', { name })}" aria-haspopup="dialog">${icon('more')}</button>
+      <span class="reorder-hint">${h('Drag to reorder lines.')}</span><button class="reorder-done" data-action="finish-reorder">${icon('check')} ${h('Done')}</button></div>
     <div class="card-content"><div class="card-heading"><input class="card-title" data-field="title" value="${escape(card.title)}" placeholder="${h('Untitled calculation')}" aria-label="${h('Calculator title')}" maxlength="100" /><textarea class="card-description" data-field="description" rows="1" maxlength="300" aria-label="${h('Calculator description')}" placeholder="${h('Add a description…')}">${escape(card.description)}</textarea></div>
     <div class="column-labels"><span aria-hidden="true">±</span><span>${h('EXPRESSION')}</span><button class="column-resizer" data-column-resize role="separator" aria-orientation="vertical" aria-label="${h('Resize expression and annotation columns')}" aria-valuemin="0" aria-valuemax="75" aria-valuenow="${Math.round(card.columnRatio * 100)}" title="${h('Drag to resize columns · double-click to reset')}" tabindex="0"></button><span>${h('ANNOTATION')}</span></div>
     <div class="calculation-rows">${card.rows.map(rowMarkup).join('')}</div>
@@ -247,6 +269,7 @@ const lineReorder = createLineReorder({ world, closePopover, moveLine, suppressN
 const renderCards = createCardRenderer(world, cardMarkup);
 const canvasController = createCanvasController({
   canvas, world, board, cardElement, isStacked, snapshot, finishEdit, closePopover,
+  editingLayout: () => columns.active || lineReorder.active,
   checkpoint, pushHistory, saveSoon, renderWorld, announce, toast,
   selectCard(id, element) { selectedId = id; element.style.zIndex = ++maxZ; },
   suppressNextClick, afterGesture: store.resume
@@ -319,7 +342,7 @@ function deleteCard(id) {
   renderWorld();
   renderSidebar();
   saveSoon();
-  toast('Calculator removed.', 'Undo', () => {
+  toast('Calculator removed.', { actionLabel: 'Undo', duration: 8000, action() {
     let target = state.boards.find((item) => item.id === originalBoard.id);
     if ((!target && state.boards.length >= 50) || (target && target.cards.length >= 200)) return toast('Make room on the board before restoring this calculator.');
     checkpoint();
@@ -329,7 +352,7 @@ function deleteCard(id) {
     render();
     saveSoon();
     toast('Calculator restored.');
-  }, 8000);
+  } });
 }
 function addRow(cardId, afterId) {
   const card = cardById(cardId);
@@ -355,7 +378,8 @@ function linkTotal(cardId) {
 }
 function renderCardRows(card) {
   const element = cardElement(card.id);
-  $('.calculation-rows', element).innerHTML = card.rows.map(rowMarkup).join('');
+  const reordering = element.hasAttribute('data-reorder-row');
+  $('.calculation-rows', element).innerHTML = card.rows.map((row, index, rows) => rowMarkup(row, index, rows, reordering)).join('');
   autosizeCard(element);
   recalculate(card);
 }
@@ -382,22 +406,47 @@ function moveLine(cardId, rowId, destination) {
   checkpoint();
   const [row] = card.rows.splice(from, 1);
   card.rows.splice(to, 0, row);
+  const element = cardElement(cardId);
+  if (element.hasAttribute('data-reorder-row')) element.dataset.reorderRow = rowId;
   renderCardRows(card);
-  const handle = $(`[data-row="${rowId}"] .row-grip`, cardElement(cardId));
+  const handle = $(`[data-row="${rowId}"] .row-options`, element);
   handle.focus({ preventScroll: !isStacked() });
   revealInCard(handle);
   saveSoon();
   announce(t('Line moved to position {number} of {count}.', { number: to + 1, count: card.rows.length }));
+}
+function setLineReorderMode(element, rowId) {
+  const rows = cardById(element.dataset.card).rows;
+  const focusId = rowId || element.dataset.reorderRow;
+  if (rowId) element.dataset.reorderRow = rowId;
+  else delete element.dataset.reorderRow;
+  $$('.row-options', element).forEach((button, index) => {
+    button.outerHTML = rowControl(rows[index], index, rows.length, Boolean(rowId));
+  });
+  $(`[data-row="${focusId}"] .row-options`, element)?.focus({ preventScroll: true });
+  if (rowId) announce('Drag to reorder lines.');
 }
 function lineMenu(anchor, cardId, rowId) {
   const rows = cardById(cardId).rows;
   const index = rows.findIndex(row => row.id === rowId);
   const attrs = `data-card-id="${cardId}" data-row-id="${rowId}"`;
   openPopover(anchor, `line-${rowId}`, [
-    `<div class="menu-label">${h('Reorder line {number}', { number: index + 1 })}</div>`,
-    menuItem('move-line-up', 'Move line up', 'up', `${attrs} ${index === 0 ? 'disabled' : ''}`),
-    menuItem('move-line-down', 'Move line down', 'down', `${attrs} ${index === rows.length - 1 ? 'disabled' : ''}`)
-  ].join(''), 'Reorder lines');
+    `<div class="menu-label">${h('Options for line {number}', { number: index + 1 })}</div>`,
+    menuItem('toggle-line', rows[index].excluded ? 'Include in total' : 'Exclude from total', rows[index].excluded ? 'check-circle' : 'pause', attrs),
+    menuItem('reorder-lines', 'Reorder lines', 'grip', `${attrs} ${rows.length < 2 ? 'disabled' : ''}`),
+    '<div class="menu-rule"></div>', menuItem('delete-row', 'Delete line', 'trash', attrs)
+  ].join(''), 'Line options');
+}
+
+function toggleLine(cardId, rowId) {
+  const card = cardById(cardId);
+  const row = card.rows.find(item => item.id === rowId);
+  checkpoint();
+  row.excluded = !row.excluded;
+  renderCardRows(card);
+  $(`[data-row="${rowId}"] .row-options`, cardElement(cardId)).focus({ preventScroll: true });
+  saveSoon();
+  announce(row.excluded ? 'Line excluded from the total.' : 'Line included in the total.');
 }
 
 function closePopover(restoreFocus = false) {
@@ -437,6 +486,7 @@ function applyLanguage() {
   button.setAttribute('aria-label', t('Language: {name}', { name: language.name }));
   button.title = t('Change language');
   setSaveStatus(saveStatusMessage, store.unavailable);
+  renderToast();
   updateSyncNotice();
   applyTheme();
   applySidebar();
@@ -584,7 +634,7 @@ function setInputFormat(locale) {
     board().cards.forEach((card, index) => card.rows.forEach((row, rowIndex) => { row.expression = expressions[index][rowIndex]; }));
     board().inputLocale = locale;
     renderWorld(); saveSoon();
-    toast(retained ? 'Number format changed. Unrecognized numbers were kept as typed; review the highlighted lines.' : 'Number format changed. Your calculation values are unchanged.', null, null, retained ? 8000 : 4200);
+    toast(retained ? 'Number format changed. Unrecognized numbers were kept as typed; review the highlighted lines.' : 'Number format changed. Your calculation values are unchanged.', { duration: retained ? 8000 : 4200 });
 }
 
 function updateSyncNotice() {
@@ -611,13 +661,17 @@ async function resolveConflict(keepBoth) {
     await (keepBoth ? store.keepBoth() : store.loadSaved());
     dialog.close(); updateSyncNotice();
     toast(keepBoth ? 'Both versions are saved as separate boards.' : 'Loaded the saved workspace.');
-  } catch (error) { toast(error.message, null, null, 8000); }
+  } catch (error) { toast(error.message, { duration: 8000 }); }
 }
 function showRestorePreview(workspace, recoveryKey) {
   pendingBackup = { workspace, recoveryKey };
   const count = workspace.boards.length;
   const calculators = workspace.boards.reduce((sum, item) => sum + item.cards.length, 0);
-  dialog.innerHTML = `${dialogHeader(recoveryKey ? 'Recover unsaved work' : 'Restore a workspace')}<p>${h('This backup contains {boards} boards and {calculators} calculators.', { boards: count, calculators })}</p><p>${h('Restoring replaces your current workspace. You can download the current version first, or undo the restore afterward.')}</p>
+  const contents = {
+    boards: t(count === 1 ? '{count} board' : '{count} boards', { count }),
+    calculators: t(calculators === 1 ? '{count} calculator' : '{count} calculators', { count: calculators })
+  };
+  dialog.innerHTML = `${dialogHeader(recoveryKey ? 'Recover unsaved work' : 'Restore a workspace')}<p>${h('This backup contains {boards} and {calculators}.', contents)}</p><p>${h('Restoring replaces your current workspace. You can download the current version first, or undo the restore afterward.')}</p>
     <div class="dialog-options">${menuItem('export', 'Download current workspace', 'download')}
       ${menuItem('close-dialog', 'Cancel', 'close')}${menuItem('confirm-restore', 'Restore workspace', 'undo')}</div>`;
   dialog.showModal();
@@ -638,7 +692,7 @@ async function confirmRestore() {
   } catch (error) {
     if (!attempt.signal.aborted) {
       if (store.conflicted) dialog.close();
-      toast(error.message, null, null, 8000);
+      toast(error.message, { duration: 8000 });
     }
   } finally {
     restoreAttempt = null;
@@ -656,7 +710,7 @@ function showNewBoard() {
 }
 function showHelp() {
   closePopover();
-  dialog.innerHTML = dialogHeader('A little help.') + helpContent();
+  dialog.innerHTML = dialogHeader('A little help.') + helpContent(!mobile.matches);
   dialog.showModal();
 }
 function switchBoard(id) {
@@ -690,7 +744,7 @@ function deleteBoard() {
   state.activeBoardId = state.boards[Math.min(index, state.boards.length - 1)].id;
   render();
   saveSoon();
-  toast('Board removed.', 'Undo', () => {
+  toast('Board removed.', { actionLabel: 'Undo', duration: 8000, action() {
     if (state.boards.length >= 50) return toast('Make room before restoring this board.');
     checkpoint();
     state.boards = state.boards.filter((item) => item.id !== fallbackId || item.cards.length || item.title !== fallbackTitle || item.description);
@@ -699,7 +753,7 @@ function deleteBoard() {
     render();
     saveSoon();
     toast('Board restored.');
-  }, 8000);
+  } });
 }
 
 function exportWorkspace() {
@@ -714,7 +768,7 @@ async function importWorkspace(file) {
     if (importMode === 'restore') { showRestorePreview(imported); return; }
     if (state.boards.length + imported.boards.length > 50) {
       pendingBackup = { workspace: imported };
-      toast('Adding this backup would exceed 50 boards. You can restore it instead.', 'Restore', () => showRestorePreview(imported), 10000);
+      toast('Adding this backup would exceed 50 boards. You can restore it instead.', { actionLabel: 'Restore', action: () => showRestorePreview(imported), duration: 10000 });
       return;
     }
     checkpoint();
@@ -722,8 +776,9 @@ async function importWorkspace(file) {
     state.activeBoardId = imported.activeBoardId;
     render();
     saveSoon();
-    toast(t(imported.boards.length === 1 ? '{count} board imported. Welcome back.' : '{count} boards imported. Welcome back.', { count: imported.boards.length }));
-  } catch (error) { toast(error instanceof SyntaxError ? 'That file is not valid JSON. Choose a Margin backup.' : error.message, null, null, 6500); }
+    const count = imported.boards.length;
+    toast(count === 1 ? '{count} board imported. Welcome back.' : '{count} boards imported. Welcome back.', { values: { count } });
+  } catch (error) { toast(error instanceof SyntaxError ? 'That file is not valid JSON. Choose a Margin backup.' : error.message, { duration: 6500 }); }
   finally { $('#import-file').value = ''; }
 }
 async function copyTotal(id) {
@@ -752,7 +807,7 @@ async function copyNumber(total, currency) {
       field.remove();
       if (!copied) throw new Error('Clipboard unavailable');
     }
-    toast(t('{total} copied.', { total: formatNumber(total, currency) }));
+    toast('{total} copied.', { values: { total: formatNumber(total, currency) } });
   } catch {
     dialog.innerHTML = `${dialogHeader('Your total, ready to copy.')}<p>${h('Select this number and copy it with Ctrl+C or ⌘C.')}</p><input class="text-field" readonly aria-label="${h('Total to copy')}" value="${value}" />`;
     dialog.showModal();
@@ -789,7 +844,7 @@ document.addEventListener('click', (event) => {
   if (!target || target.disabled) return;
   const action = target.dataset.action;
   const cardId = target.dataset.cardId || target.closest('[data-card]')?.dataset.card;
-  const rowId = target.closest('[data-row]')?.dataset.row;
+  const rowId = target.dataset.rowId || target.closest('[data-row]')?.dataset.row;
   if (popover.contains(target)) closePopover(true);
   switch (action) {
     case 'add-card': addCard(); break;
@@ -797,12 +852,9 @@ document.addEventListener('click', (event) => {
     case 'switch-board': switchBoard(target.dataset.boardId); break;
     case 'add-row': addRow(cardId); break;
     case 'line-menu': lineMenu(target, cardId, rowId); break;
-    case 'move-line-up': case 'move-line-down': {
-      const id = target.dataset.rowId;
-      const index = cardById(cardId).rows.findIndex(row => row.id === id);
-      moveLine(cardId, id, index + (action === 'move-line-up' ? -1 : 1));
-      break;
-    }
+    case 'toggle-line': toggleLine(cardId, rowId); break;
+    case 'reorder-lines': setLineReorderMode(cardElement(cardId), rowId); break;
+    case 'finish-reorder': setLineReorderMode(cardElement(cardId)); break;
     case 'delete-row': deleteRow(cardId, rowId); break;
     case 'card-menu': cardMenu(target, cardId); break;
     case 'theme-menu': themeMenu(target); break;
@@ -844,7 +896,7 @@ document.addEventListener('click', (event) => {
     case 'fit': fit(); break;
     case 'zoom-in': stepZoom(1); break;
     case 'zoom-out': stepZoom(-1); break;
-    case 'zoom-reset': zoomTo(1); break;
+    case 'zoom-level': case 'zoom-reset': zoomTo(1); break;
     case 'tool-select': setTool('select'); break;
     case 'tool-hand': setTool('hand'); break;
     case 'view-canvas': case 'view-list': {
@@ -865,7 +917,7 @@ document.addEventListener('click', (event) => {
     case 'redo': redo(); break;
     case 'toggle-sidebar': setSidebar($('#sidebar').inert); break;
     case 'close-sidebar': setSidebar(false); break;
-    case 'toast-action': { const callback = toastAction; clearTimeout(toastTimer); $('#toast').hidden = true; toastAction = null; callback?.(); break; }
+    case 'toast-action': { const callback = currentToast?.action; hideToast(); callback?.(); break; }
   }
 });
 
@@ -880,6 +932,35 @@ document.addEventListener('focusin', (event) => {
   if (element) { selectedId = element.dataset.card; element.style.zIndex = ++maxZ; }
 });
 document.addEventListener('focusout', (event) => { if (editSession?.element === event.target) finishEdit(); });
+
+world.addEventListener('paste', event => {
+  const input = event.target;
+  if (!input.matches('.expression-input') || !event.clipboardData) return;
+  const text = event.clipboardData.getData('text/plain');
+  const start = input.selectionStart, end = input.selectionEnd;
+  const space = input.maxLength - (input.value.length - (end - start));
+  if (text.length > space) {
+    if (/^\s*[+\-−]?[\d.,]+(?:[eE][+-]?\d+)?\s*$/.test(text)) {
+      event.preventDefault();
+      toast('This expression is too long.');
+    }
+    return;
+  }
+  const edit = numberPasteEdit(input.value, start, end, text, board().inputLocale);
+  if (!edit) return;
+  event.preventDefault();
+  if (input.value.length - (edit.end - edit.start) + edit.insert.length > input.maxLength) {
+    toast('This expression is too long.');
+    return;
+  }
+  input.setSelectionRange(edit.start, edit.end);
+  // insertText makes the formatted paste one native undo step in a textarea.
+  if (!document.execCommand('insertText', false, edit.insert)) {
+    input.setRangeText(edit.insert, edit.start, edit.end, 'end');
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste', data: edit.insert }));
+  }
+  input.setSelectionRange(edit.caret, edit.caret);
+});
 
 document.addEventListener('input', (event) => {
   const input = event.target;
@@ -967,17 +1048,20 @@ document.addEventListener('keydown', (event) => {
     if (lineReorder.active) { event.preventDefault(); lineReorder.end(true); }
     else if (canvasController.active) { event.preventDefault(); endGesture(true); }
     else if (!popover.hidden) { event.preventDefault(); closePopover(true); }
+    else if (!dialog.open && target.closest('[data-reorder-row]')) { event.preventDefault(); setLineReorderMode(target.closest('[data-reorder-row]')); }
     else if ($('#app').classList.contains('sidebar-open')) { setSidebar(false); $('[data-action="toggle-sidebar"]').focus(); }
     else if (!dialog.open && editing) target.blur();
     return;
   }
   if (dialog.open) return;
   if (canvasController.active || columns.active || lineReorder.active) { event.preventDefault(); return; }
-  if (!popover.hidden && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-    event.preventDefault();
-    const buttons = $$('button:not(:disabled)', popover);
-    const index = buttons.indexOf(document.activeElement);
-    buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+  if (!popover.hidden && popover.contains(target)) {
+    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+      event.preventDefault();
+      const buttons = $$('button:not(:disabled)', popover);
+      const index = buttons.indexOf(document.activeElement);
+      buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+    }
     return;
   }
   if (target.matches('.expression-input,.annotation-input') && event.key === 'Enter' && !event.isComposing) {
@@ -994,7 +1078,7 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (editing) return;
-  if (target.matches('.row-grip') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+  if (target.matches('.row-options') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
     event.preventDefault();
     const card = cardById(target.closest('[data-card]').dataset.card);
     const id = target.closest('[data-row]').dataset.row;
@@ -1030,5 +1114,5 @@ recoveryList = store.recoveries();
 updateSyncNotice();
 if (store.blocked) {
   setSaveStatus('Not saved · export a backup', true);
-  toast('Your saved workspace could not be opened. It has been left untouched; export this session to keep new work.', null, null, 12000);
+  toast('Your saved workspace could not be opened. It has been left untouched; export this session to keep new work.', { duration: 12000 });
 }

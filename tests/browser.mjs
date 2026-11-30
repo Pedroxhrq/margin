@@ -153,7 +153,8 @@ try {
     assert.equal(await card().locator('.calculation-row').count(), 7);
     await card().getByLabel('Line 7 expression', { exact: true }).fill('-10');
     assert.equal(await total(), '$4,510.00');
-    await card().getByRole('button', { name: 'Delete line 7', exact: true }).click();
+    await card().getByRole('button', { name: 'Options for line 7', exact: true }).click();
+    await page.getByRole('button', { name: 'Delete line', exact: true }).click();
     assert.equal(await total(), '$4,520.00');
     await card().getByLabel('Line 1 expression', { exact: true }).press('Enter');
     assert.equal(await page.locator(':focus').getAttribute('aria-label'), 'Line 2 expression');

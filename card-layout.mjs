@@ -26,7 +26,9 @@ export function columnLayout(element) {
   const header = element.querySelector('.column-labels');
   const tracks = getComputedStyle(header).gridTemplateColumns.split(' ').map(parseFloat);
   const width = tracks[1] + tracks[3];
-  const expressionWidth = widestText(element.querySelectorAll('.expression-input'), '0');
+  const label = header.children[1];
+  const labelWidth = widestText([label]) + parseFloat(getComputedStyle(label).paddingRight);
+  const expressionWidth = Math.max(labelWidth, widestText(element.querySelectorAll('.expression-input'), '0'));
   const minimum = width > 0 ? Math.min(MAX_COLUMN_RATIO, Math.ceil(expressionWidth / width * 1000) / 1000) : 0;
   const preferred = Number(element.dataset.columnRatio ?? DEFAULT_COLUMN_RATIO);
   const ratio = Math.min(MAX_COLUMN_RATIO, Math.max(minimum, preferred));
@@ -36,7 +38,7 @@ export function columnLayout(element) {
 export function fitContentWidth(element) {
   const layout = columnLayout(element);
   const labels = element.querySelector('.column-labels').children;
-  const expression = Math.max(layout.expressionWidth, widestText([labels[1]]));
+  const expression = layout.expressionWidth;
   const annotation = Math.max(widestText(element.querySelectorAll('.annotation-input')), widestText([labels[3]]));
   const fieldsWidth = Math.max(expression + annotation, expression / MAX_COLUMN_RATIO, annotation / (1 - layout.preferred));
   const fixedWidth = Math.round(element.offsetWidth - layout.width);

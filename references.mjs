@@ -3,8 +3,8 @@ import { calculateRows, MathInputError } from './math.mjs';
 export const mentionToken = name => `@[${name.replace(/[\\\]]/g, '\\$&')}]`;
 export const mentionName = token => token.slice(2, -1).replace(/\\(.)/g, '$1');
 export const mentions = source => [...source.matchAll(/@\[(?:\\.|[^\]\\])*\]/g)];
-export function referenceNames(board) {
-  const titles = board.cards.map(card => card.title.trim() || 'Calculator');
+export function referenceNames(board, untitled = 'Calculator') {
+  const titles = board.cards.map(card => card.title.trim() || untitled);
   const counts = new Map();
   for (const title of titles) counts.set(title, (counts.get(title) || 0) + 1);
   return new Map(board.cards.map((card, index) => {
@@ -17,8 +17,10 @@ const ambiguous = Symbol('ambiguous title');
 function indexNames(board) {
   const names = new Map();
   const labels = referenceNames(board);
+  // Untitled labels can appear in pasted or imported formulas in either interface language.
+  const portuguese = board.cards.some(card => !card.title.trim()) ? referenceNames(board, 'Calculadora') : labels;
   for (const card of board.cards) {
-    for (const name of new Set([card.title, labels.get(card.id)])) {
+    for (const name of new Set([card.title, labels.get(card.id), portuguese.get(card.id)])) {
       names.set(name, names.has(name) ? ambiguous : card.id);
     }
   }
@@ -89,7 +91,7 @@ export function createBoardCalculator(board) {
     const links = new Set();
     unbound.delete(card);
     for (const row of card.rows) {
-      if (!row.expression.includes('@[')) { rowTargets.delete(row); continue; }
+      if (row.excluded || !row.expression.includes('@[')) { rowTargets.delete(row); continue; }
       const targets = rowMentions(row).map(({ token, target }) => {
         if (!target) { unbound.add(card); target = names.get(mentionName(token)); }
         if (cards.has(target)) links.add(target);
