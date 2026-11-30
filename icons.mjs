@@ -1,6 +1,8 @@
 const paths = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
   reset: '<path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/>',
+  up: '<path d="M12 20V4m-6 6 6-6 6 6"/>',
+  down: '<path d="M12 4v16m-6-6 6 6 6-6"/>',
   link: '<path d="m10 13 4-4M8 16l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 1 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 0)"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   enter: '<path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/>',

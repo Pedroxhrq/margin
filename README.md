@@ -50,7 +50,7 @@ Margin evaluates the expression in the middle first, then applies the operator o
 
 - The left operator can set (`=`), add, subtract, multiply, or divide. Expressions support parentheses, powers (`^`), unary signs, scientific notation (`1e3`), and percentages. Both `* / -` and `× ÷ −` work. `150 × 20%` gives `30`.
 - Choose **Add a line**, or press `Enter` in a line to advance and create one at the end. `Shift + Enter` inserts a line immediately below the current one.
-- Open **⋯ → Reorder lines**, drag a grip to the insertion mark, and drop it. Choose **Done** when finished. You can also drag ⋯ directly for a single move. The operator, expression, links, annotation, and inclusion setting move together. Each drop is one undoable change.
+- Open a line’s **⋯** menu and choose **Move line up** or **Move line down**. To move it several places at once, drag **⋯** to the insertion mark. Its operator, expression, links, annotation, and inclusion setting move together. Each move can be undone.
 - Use **Exclude from total** to try a scenario with a line switched off. It stays editable and visibly crossed out. **Include in total** brings it back. **Delete line** removes it. Blank and excluded lines contribute nothing. Invalid active expressions, division by zero, and broken links identify the affected line and withhold the total until corrected.
 
 ### Number formats and linked totals
@@ -59,7 +59,7 @@ Margin evaluates the expression in the middle first, then applies the operator o
 
 Switching formats converts recognized numbers in existing expressions, including unfinished formulas. Margin preserves mention names and flags entries whose separators need review. Undo restores the previous format and expressions together. New boards use the current interface language's convention. Older boards without a saved format use period decimals.
 
-The total can display a plain number or USD, BRL, EUR, GBP, or JPY. Calculations use JavaScript floating-point precision. Ordinary numbers display up to six decimal places, with scientific notation for very small or large values. Currencies display two decimals, except JPY, which displays whole yen. **Copy total** copies the underlying numeric value using the board's decimal separator, without a currency symbol or grouping.
+The total can display a plain number or USD, BRL, EUR, GBP, or JPY. Calculations use JavaScript floating-point precision. Ordinary numbers display up to six decimal places, with scientific notation for very small or large values. Currencies display two decimals, except JPY, which displays whole yen. On a phone, swipe across a total that is wider than the card to read every digit. **Copy total** copies the underlying numeric value using the board's decimal separator, without a currency symbol or grouping.
 
 Type `@` in an expression and select another calculator on the same board. **Link total** starts a mention on the last line. For example, `@[Monthly rhythm] - @[A weekend away]` calculates the remaining budget. Each mention follows the original numeric total through edits and renames. Suggestions distinguish calculators with the same title. A missing source, a circular link, or an error in the source appears on the dependent line. Undo can recover a deleted source.
 
@@ -84,7 +84,7 @@ Each conversion records the amount and quote used for that card. Margin calculat
 | Arrow keys on a card's move or resize handle | Move or resize the card. Hold `Shift` for larger steps |
 | `Enter` on the resize handle | Fit the card to its contents |
 | `←` / `→` on the column divider | Resize the columns. Hold `Shift` for larger steps, or use `Home` / `End` for the limits |
-| `↑` / `↓` on a line grip | Reorder the focused line with the keyboard |
+| `↑` / `↓` with a line’s **⋯** button focused | Move the line up or down one position |
 | `↑` / `↓`, then `Enter` or `Tab` in the mention picker | Choose a linked calculator |
 | `Esc` / `?` | Close a menu or cancel a drag / open help |
 
@@ -191,7 +191,7 @@ O Margin calcula primeiro a expressão do meio e depois aplica a operação da e
 
 - A operação à esquerda pode definir (`=`), somar, subtrair, multiplicar ou dividir o total. A expressão aceita parênteses, potências (`^`), sinais positivo e negativo, notação científica (`1e3`) e porcentagens. Tanto `* / -` quanto `× ÷ −` funcionam. `150 × 20%` resulta em `30`.
 - Escolha **Adicionar linha** ou pressione `Enter` em uma linha para avançar. Na última linha, a tecla cria uma nova. `Shift + Enter` insere uma linha logo abaixo da atual.
-- Abra **⋯ → Reordenar linhas**, arraste uma alça até a marca de inserção e solte. Escolha **Concluir** quando terminar. Para mover uma única linha, você também pode arrastar o próprio botão ⋯. A operação, a expressão, os vínculos, a anotação e a escolha de incluir ou desconsiderar a linha acompanham a mudança. Cada movimento pode ser desfeito separadamente.
+- Abra o menu **⋯** da linha e escolha **Mover linha para cima** ou **Mover linha para baixo**. Para mover a linha várias posições de uma vez, arraste o botão **⋯** até a marca de inserção. A operação, a expressão, os vínculos, a anotação e a escolha de incluir ou desconsiderar a linha acompanham a mudança. Cada movimento pode ser desfeito separadamente.
 - Escolha **Desconsiderar no total** para experimentar um cenário sem aquela linha. Ela fica riscada e continua editável. **Incluir no total** volta a usá-la. **Excluir linha** a remove. Linhas vazias ou desconsideradas não entram na soma nem nas demais operações. Uma expressão ativa inválida, uma divisão por zero ou um vínculo quebrado sinaliza a linha que precisa de correção e suspende a exibição do total.
 
 ### Formatos numéricos e totais vinculados
@@ -200,7 +200,7 @@ O controle **Entrada** define como digitar e exibir números em cada quadro. Em 
 
 Ao trocar o formato, o Margin converte os números reconhecidos nas expressões existentes, inclusive nas incompletas. Os nomes das menções são preservados, e o aplicativo avisa quando há separadores que precisam de revisão. Desfazer recupera o formato e as expressões anteriores. Quadros novos seguem a convenção do idioma atual da interface. Quadros antigos sem formato salvo usam o ponto decimal.
 
-O total pode aparecer como número simples ou em USD, BRL, EUR, GBP ou JPY. Os cálculos usam a precisão de ponto flutuante do JavaScript. Números comuns aparecem com até seis casas decimais, e valores muito pequenos ou muito grandes usam notação científica. As moedas aparecem com duas casas decimais, exceto o iene, exibido em valores inteiros. **Copiar total** copia o valor numérico do cálculo com o separador decimal do quadro, sem símbolo de moeda nem agrupamento de milhares.
+O total pode aparecer como número simples ou em USD, BRL, EUR, GBP ou JPY. Os cálculos usam a precisão de ponto flutuante do JavaScript. Números comuns aparecem com até seis casas decimais, e valores muito pequenos ou muito grandes usam notação científica. As moedas aparecem com duas casas decimais, exceto o iene, exibido em valores inteiros. No celular, se o total for mais largo que o cartão, deslize o dedo horizontalmente sobre o valor para ler todos os dígitos. **Copiar total** copia o valor numérico do cálculo com o separador decimal do quadro, sem símbolo de moeda nem agrupamento de milhares.
 
 Digite `@` em uma expressão e escolha outra calculadora do mesmo quadro. **Vincular total** inicia uma menção na última linha. Por exemplo, `@[Ritmo do mês] - @[Um fim de semana fora]` calcula o saldo após a viagem. A menção acompanha o total numérico original mesmo que a calculadora seja editada ou renomeada. A lista de sugestões distingue calculadoras com o mesmo título. Se a origem for excluída, contiver um erro ou fizer parte de uma referência circular, a linha dependente exibirá um aviso. Desfazer pode recuperar uma origem excluída.
 
@@ -225,7 +225,7 @@ Cada conversão registra o valor e a cotação usados naquela calculadora. O Mar
 | Setas na alça de mover ou redimensionar a calculadora | Mover ou redimensionar. Segure `Shift` para passos maiores |
 | `Enter` na alça de redimensionamento | Ajustar a calculadora ao conteúdo |
 | `←` / `→` na divisória das colunas | Ajustar a largura. Segure `Shift` para passos maiores ou use `Home` / `End` para alcançar os limites |
-| `↑` / `↓` na alça de uma linha | Mover a linha selecionada pelo teclado |
+| `↑` / `↓` com o foco no botão **⋯** da linha | Mover a linha uma posição para cima ou para baixo |
 | `↑` / `↓` e depois `Enter` ou `Tab` nas sugestões de menção | Escolher a calculadora a vincular |
 | `Esc` / `?` | Fechar um menu ou cancelar um arraste / abrir a ajuda |
 

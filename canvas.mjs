@@ -114,7 +114,7 @@ function setTool(next) {
 
 // Pointer capture keeps moving and resizing reliable outside a card or the canvas.
 canvas.addEventListener('pointerdown', (event) => {
-  if (isStacked() || gesture || event.button > 1 || event.target.closest('.canvas-controls, [data-reorder-row] .card-topline')) return;
+  if (isStacked() || gesture || event.button > 1 || event.target.closest('.canvas-controls')) return;
   const resizing = event.button === 0 && event.target.closest('.resize-handle');
   const dragging = event.target.closest('.card-topline');
   const pan = !resizing && (tool === 'hand' || spaceHeld || event.button === 1 || (event.target === canvas || event.target === world));

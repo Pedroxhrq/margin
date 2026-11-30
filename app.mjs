@@ -173,23 +173,16 @@ function renderSidebar() {
 }
 
 const operationSymbol = value => ({ '=': '=', '+': '+', '-': '−', '*': '×', '/': '÷' })[value];
-function rowControl(row, index, count, reordering = false) {
-  const description = row.excluded ? `aria-describedby="excluded-${row.id}"` : '';
-  if (reordering) {
-    return `<button class="row-options row-grip" aria-label="${h('Move line {number}', { number: index + 1 })}" aria-keyshortcuts="ArrowUp ArrowDown" title="${h('Drag to move · arrow keys also work')}" ${description}>${icon('grip')}</button>`;
-  }
-  const title = count === 1 ? 'Line options' : 'Line options · drag to reorder';
-  return `<button class="row-options" data-action="line-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="${h('Options for line {number}', { number: index + 1 })}" title="${h(title)}" ${description}>${icon('more')}</button>`;
-}
-function rowMarkup(row, index, rows, reordering = false) {
+function rowMarkup(row, index, rows) {
   const excludedId = `excluded-${row.id}`;
   const stateDescription = row.excluded ? `aria-describedby="${excludedId}"` : '';
+  const optionsTitle = rows.length === 1 ? 'Line options' : 'Line options · drag to reorder';
   return `<div class="calculation-row${row.excluded ? ' is-excluded' : ''}" data-row="${row.id}">
     <button class="row-operator" data-field="operator" data-action="operator-menu" data-operation="${row.operator}" aria-haspopup="dialog" aria-label="${h('Line {number} operation', { number: index + 1 })}" ${stateDescription}>${operationSymbol(row.operator)}</button>
     <div class="expression-cell"><textarea class="expression-input" data-field="expression" aria-label="${h('Line {number} expression', { number: index + 1 })}" aria-describedby="error-${row.id}${row.excluded ? ' ' + excludedId : ''}" placeholder="0" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1000" rows="1">
 ${escape(row.expression)}</textarea><span class="line-result" hidden></span></div>
     <span class="row-divider" data-column-resize aria-hidden="true"></span><textarea class="annotation-input" data-field="annotation" aria-label="${h('Line {number} annotation', { number: index + 1 })}" ${stateDescription} title="${escape(row.annotation)}" placeholder="${h('A little context…')}" maxlength="300" rows="1">${escape(row.annotation)}</textarea>
-    ${rowControl(row, index, rows.length, reordering)}
+    <button class="row-options" data-action="line-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="${h('Options for line {number}', { number: index + 1 })}" title="${h(optionsTitle)}" ${rows.length > 1 ? 'aria-keyshortcuts="ArrowUp ArrowDown"' : ''} ${stateDescription}>${icon('more')}</button>
     ${row.excluded ? `<span class="sr-only" id="${excludedId}">${h('Excluded from total')}</span>` : ''}
     <span class="row-error" id="error-${row.id}" hidden></span>
   </div>`;
@@ -198,8 +191,7 @@ ${escape(row.expression)}</textarea><span class="line-result" hidden></span></di
 function cardMarkup(card, index) {
   const name = card.title || t('calculator');
   return `<article class="calculator" data-card="${card.id}" data-column-ratio="${card.columnRatio}" aria-label="${escape(card.title || t('Untitled calculation'))}" style="--accent:var(--${card.color});--card-width:${card.width}px;--card-height:${card.height === null ? 'auto' : `${card.height}px`};left:${card.x}px;top:${card.y}px">
-    <div class="card-topline" data-drag="${card.id}">${icon('note')}<span class="card-category">${h('CALCULATOR {number}', { number: String(index + 1).padStart(2, '0') })}</span><button class="icon-button drag-handle" aria-label="${h('Move {name}; use arrow keys', { name })}" title="${h('Drag to move · arrow keys also work')}">${icon('grip')}</button><button class="icon-button card-menu-button" data-action="card-menu" aria-label="${h('Options for {name}', { name })}" aria-haspopup="dialog">${icon('more')}</button>
-      <span class="reorder-hint">${h('Drag to reorder lines.')}</span><button class="reorder-done" data-action="finish-reorder">${icon('check')} ${h('Done')}</button></div>
+    <div class="card-topline" data-drag="${card.id}">${icon('note')}<span class="card-category">${h('CALCULATOR {number}', { number: String(index + 1).padStart(2, '0') })}</span><button class="icon-button drag-handle" aria-label="${h('Move {name}; use arrow keys', { name })}" title="${h('Drag to move · arrow keys also work')}">${icon('grip')}</button><button class="icon-button card-menu-button" data-action="card-menu" aria-label="${h('Options for {name}', { name })}" aria-haspopup="dialog">${icon('more')}</button></div>
     <div class="card-content"><div class="card-heading"><input class="card-title" data-field="title" value="${escape(card.title)}" placeholder="${h('Untitled calculation')}" aria-label="${h('Calculator title')}" maxlength="100" /><textarea class="card-description" data-field="description" rows="1" maxlength="300" aria-label="${h('Calculator description')}" placeholder="${h('Add a description…')}">${escape(card.description)}</textarea></div>
     <div class="column-labels"><span aria-hidden="true">±</span><span>${h('EXPRESSION')}</span><button class="column-resizer" data-column-resize role="separator" aria-orientation="vertical" aria-label="${h('Resize expression and annotation columns')}" aria-valuemin="0" aria-valuemax="75" aria-valuenow="${Math.round(card.columnRatio * 100)}" title="${h('Drag to resize columns · double-click to reset')}" tabindex="0"></button><span>${h('ANNOTATION')}</span></div>
     <div class="calculation-rows">${card.rows.map(rowMarkup).join('')}</div>
@@ -378,8 +370,7 @@ function linkTotal(cardId) {
 }
 function renderCardRows(card) {
   const element = cardElement(card.id);
-  const reordering = element.hasAttribute('data-reorder-row');
-  $('.calculation-rows', element).innerHTML = card.rows.map((row, index, rows) => rowMarkup(row, index, rows, reordering)).join('');
+  $('.calculation-rows', element).innerHTML = card.rows.map(rowMarkup).join('');
   autosizeCard(element);
   recalculate(card);
 }
@@ -407,7 +398,6 @@ function moveLine(cardId, rowId, destination) {
   const [row] = card.rows.splice(from, 1);
   card.rows.splice(to, 0, row);
   const element = cardElement(cardId);
-  if (element.hasAttribute('data-reorder-row')) element.dataset.reorderRow = rowId;
   renderCardRows(card);
   const handle = $(`[data-row="${rowId}"] .row-options`, element);
   handle.focus({ preventScroll: !isStacked() });
@@ -415,16 +405,9 @@ function moveLine(cardId, rowId, destination) {
   saveSoon();
   announce(t('Line moved to position {number} of {count}.', { number: to + 1, count: card.rows.length }));
 }
-function setLineReorderMode(element, rowId) {
-  const rows = cardById(element.dataset.card).rows;
-  const focusId = rowId || element.dataset.reorderRow;
-  if (rowId) element.dataset.reorderRow = rowId;
-  else delete element.dataset.reorderRow;
-  $$('.row-options', element).forEach((button, index) => {
-    button.outerHTML = rowControl(rows[index], index, rows.length, Boolean(rowId));
-  });
-  $(`[data-row="${focusId}"] .row-options`, element)?.focus({ preventScroll: true });
-  if (rowId) announce('Drag to reorder lines.');
+function moveLineBy(cardId, rowId, offset) {
+  const index = cardById(cardId)?.rows.findIndex(row => row.id === rowId);
+  if (index >= 0) moveLine(cardId, rowId, index + offset);
 }
 function lineMenu(anchor, cardId, rowId) {
   const rows = cardById(cardId).rows;
@@ -433,7 +416,8 @@ function lineMenu(anchor, cardId, rowId) {
   openPopover(anchor, `line-${rowId}`, [
     `<div class="menu-label">${h('Options for line {number}', { number: index + 1 })}</div>`,
     menuItem('toggle-line', rows[index].excluded ? 'Include in total' : 'Exclude from total', rows[index].excluded ? 'check-circle' : 'pause', attrs),
-    menuItem('reorder-lines', 'Reorder lines', 'grip', `${attrs} ${rows.length < 2 ? 'disabled' : ''}`),
+    menuItem('move-line-up', 'Move line up', 'up', `${attrs} ${index === 0 ? 'disabled' : ''}`),
+    menuItem('move-line-down', 'Move line down', 'down', `${attrs} ${index === rows.length - 1 ? 'disabled' : ''}`),
     '<div class="menu-rule"></div>', menuItem('delete-row', 'Delete line', 'trash', attrs)
   ].join(''), 'Line options');
 }
@@ -853,8 +837,8 @@ document.addEventListener('click', (event) => {
     case 'add-row': addRow(cardId); break;
     case 'line-menu': lineMenu(target, cardId, rowId); break;
     case 'toggle-line': toggleLine(cardId, rowId); break;
-    case 'reorder-lines': setLineReorderMode(cardElement(cardId), rowId); break;
-    case 'finish-reorder': setLineReorderMode(cardElement(cardId)); break;
+    case 'move-line-up': moveLineBy(cardId, rowId, -1); break;
+    case 'move-line-down': moveLineBy(cardId, rowId, 1); break;
     case 'delete-row': deleteRow(cardId, rowId); break;
     case 'card-menu': cardMenu(target, cardId); break;
     case 'theme-menu': themeMenu(target); break;
@@ -1048,7 +1032,6 @@ document.addEventListener('keydown', (event) => {
     if (lineReorder.active) { event.preventDefault(); lineReorder.end(true); }
     else if (canvasController.active) { event.preventDefault(); endGesture(true); }
     else if (!popover.hidden) { event.preventDefault(); closePopover(true); }
-    else if (!dialog.open && target.closest('[data-reorder-row]')) { event.preventDefault(); setLineReorderMode(target.closest('[data-reorder-row]')); }
     else if ($('#app').classList.contains('sidebar-open')) { setSidebar(false); $('[data-action="toggle-sidebar"]').focus(); }
     else if (!dialog.open && editing) target.blur();
     return;
@@ -1080,10 +1063,7 @@ document.addEventListener('keydown', (event) => {
   if (editing) return;
   if (target.matches('.row-options') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
     event.preventDefault();
-    const card = cardById(target.closest('[data-card]').dataset.card);
-    const id = target.closest('[data-row]').dataset.row;
-    const index = card.rows.findIndex(row => row.id === id);
-    moveLine(card.id, id, index + (event.key === 'ArrowUp' ? -1 : 1));
+    moveLineBy(target.closest('[data-card]').dataset.card, target.closest('[data-row]').dataset.row, event.key === 'ArrowUp' ? -1 : 1);
     return;
   }
   if (canvasController.handleKey(event)) return;

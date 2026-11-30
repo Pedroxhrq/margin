@@ -20,10 +20,8 @@ const portuguese = {
   'Excluded from total': 'Linha desconsiderada no total',
   'Line excluded from the total.': 'A linha deixou de contar no total.',
   'Line included in the total.': 'A linha voltou a contar no total.',
-  'Reorder lines': 'Reordenar linhas',
-  'Move line {number}': 'Mover a linha {number}',
-  'Drag to reorder lines.': 'Arraste para reordenar.',
-  'Done': 'Concluir',
+  'Move line up': 'Mover linha para cima',
+  'Move line down': 'Mover linha para baixo',
   'Line moved to position {number} of {count}.': 'Linha movida para a posição {number} de {count}.',
   'Drag to resize or double-click to fit content': 'Arraste para redimensionar ou clique duas vezes para ajustar ao conteúdo',
   'Fit to content': 'Ajustar ao conteúdo',
@@ -402,8 +400,8 @@ export function helpContent(expandLines = true) {
       <div class="help-example"><strong>+</strong><code>3 × 95</code><span>${text('Three nights at a hotel', 'Três diárias de hotel')}</span></div>
       ${paragraph('This line adds 285 to the total. Use <code>=</code> to set a new starting value. Press <kbd>Enter</kbd> to move to the next line or create one at the end.',
         'Essa linha soma 285 ao total. Use <code>=</code> para definir um novo valor inicial. Pressione <kbd>Enter</kbd> para ir à próxima linha ou criar uma no fim da lista.')}
-      ${paragraph('Open <strong>⋯ → Reorder lines</strong> to show drag handles. Drag a handle to the insertion mark, release it, then choose <strong>Done</strong>. For a quick move, drag ⋯ directly. With the keyboard, focus a handle and use the Up or Down arrow.',
-        'Abra <strong>⋯ → Reordenar linhas</strong> para ver as alças. Arraste uma alça até a marca de inserção, solte e escolha <strong>Concluir</strong>. Para mover uma linha rapidamente, arraste o próprio botão ⋯. Pelo teclado, selecione uma alça com Tab e use as setas para cima e para baixo.')}
+      ${paragraph('Open a line’s <strong>⋯</strong> menu and choose <strong>Move line up</strong> or <strong>Move line down</strong>. To move several places at once, drag ⋯ to the insertion mark. With the keyboard, focus ⋯ and press the Up or Down arrow.',
+        'Abra o menu <strong>⋯</strong> da linha e escolha <strong>Mover linha para cima</strong> ou <strong>Mover linha para baixo</strong>. Para mover a linha várias posições de uma vez, arraste o botão ⋯ até a marca de inserção. Pelo teclado, use Tab para selecionar o botão ⋯ e pressione a seta para cima ou para baixo.')}
       ${paragraph('The same menu lets you delete the line or choose <strong>Exclude from total</strong>. An excluded line is crossed out and stays editable. Choose <strong>Include in total</strong> to use it again.',
         'Nesse mesmo menu, você pode excluir a linha ou escolher <strong>Desconsiderar no total</strong>. A linha fica riscada e continua editável. Escolha <strong>Incluir no total</strong> para voltar a usá-la.')}
     `, expandLines)}

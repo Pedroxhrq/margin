@@ -189,6 +189,51 @@ try {
     await context.close();
   });
 
+  await check('mobile totals keep decimals on one line and leave every digit and the copy button reachable', async () => {
+    const { context, page } = await open({ narrow: true });
+    const card = c(page), input = card.locator('.expression-input');
+    const total = card.locator('.total-value'), converted = card.locator('.converted-value');
+    async function checkLayout(output, needsScroll = false) {
+      const layout = await output.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const bounds = node.getBoundingClientRect();
+        const copy = node.nextElementSibling.getBoundingClientRect();
+        const card = node.closest('.calculator').getBoundingClientRect();
+        node.scrollLeft = 0;
+        const startVisible = range.getBoundingClientRect().left >= bounds.left - 1;
+        node.scrollLeft = node.scrollWidth;
+        const endVisible = range.getBoundingClientRect().right <= bounds.right + 1;
+        const lines = new Set(Array.from(range.getClientRects(), rect => Math.round(rect.top))).size;
+        const scrolls = node.scrollWidth > node.clientWidth + 1;
+        node.scrollLeft = 0;
+        return { lines, scrolls, startVisible, endVisible, fits: bounds.left >= card.left && bounds.right <= copy.left && copy.right <= card.right };
+      });
+      assert.deepEqual(layout, { lines: 1, scrolls: needsScroll, startVisible: true, endVisible: true, fits: true });
+    }
+    await choose(page, 'USD');
+    await input.fill('1360'); await convert(page);
+    assert.equal(await total.textContent(), '$1,360.00');
+    assert.equal(await converted.textContent(), 'R$8,160.00');
+    for (const width of [394, 390, 360, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await checkLayout(total); await checkLayout(converted);
+    }
+    await page.locator('[data-action="language-menu"]').click();
+    await page.locator('[data-language="pt-BR"]').click();
+    await page.locator('[data-action="input-format"]').click();
+    await page.locator('[data-action="set-input-format"][data-locale="pt-BR"]').click();
+    await input.fill('-1234567890,25'); await convert(page);
+    assert.match(await total.textContent(), /1\.234\.567\.890,25/);
+    assert.match(await converted.textContent(), /7\.407\.407\.341,50/);
+    await checkLayout(total); await checkLayout(converted);
+    await input.fill('1e50'); await convert(page);
+    await checkLayout(total, true); await checkLayout(converted, true);
+    await card.locator('.copy-total').click();
+    assert.equal(await page.evaluate(() => window.copiedNumber), '1e+50');
+    await context.close();
+  });
+
   await check('conversions fit resized and mobile cards, all themes and printed output', async () => {
     const { context, page } = await open();
     await choose(page, 'BRL'); await convert(page);

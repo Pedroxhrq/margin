@@ -42,6 +42,7 @@ export function createCurrencyConversion({ board, cardElement, calculationFor })
     $('.conversion-direction span', panel).textContent = `${card.currency} → ${oppositeCurrency(card.currency)}`;
     const output = $('.converted-value', panel);
     output.textContent = calculation.hasError ? t('Check a line') : converted ? formatNumber(converted.value, converted.currency, board().inputLocale) : '—';
+    output.classList.toggle('long-total', Boolean(converted) && output.textContent.length > 12);
     output.title = converted ? t('Full-precision total: {total}', { total: formatInputNumber(converted.value, board().inputLocale) }) : '';
     output.classList.toggle('conversion-error', calculation.hasError);
     $('[data-action="copy-converted"]', panel).disabled = !converted || loading;
