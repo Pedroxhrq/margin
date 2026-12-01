@@ -65,8 +65,8 @@ try {
     await card().locator('.card-menu-button').click();
     assert.equal(await page.getByRole('button', { name: 'Renomear calculadora', exact: true }).count(), 1);
     await page.getByRole('button', { name: 'Pêssego', exact: true }).click();
-    await page.getByRole('button', { name: 'Uma ajudinha' }).click();
-    assert.equal(await page.locator('#dialog-title').textContent(), 'Uma ajudinha.');
+    await page.getByRole('button', { name: 'Ajuda', exact: true }).click();
+    assert.equal(await page.locator('#dialog-title').textContent(), 'Ajuda');
     assert.ok((await page.locator('#dialog').textContent()).includes('ponto para decimais'));
     await page.getByRole('button', { name: 'Fechar janela', exact: true }).click();
     await page.getByRole('button', { name: 'Novo quadro', exact: true }).click();
@@ -126,7 +126,7 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.getByRole('button', { name: 'Abrir navegação', exact: true }).click();
       assert.equal(await page.locator('#sidebar').evaluate((node) => node.inert), false);
-      await page.getByRole('button', { name: 'Uma ajudinha' }).click();
+      await page.getByRole('button', { name: 'Ajuda', exact: true }).click();
       assert.equal(await page.locator('.help-topic[open]').count(), 0);
       await page.locator('summary').filter({ hasText: 'Atalhos de teclado' }).click();
       assert.equal(await page.locator('.shortcut-grid').isVisible(), true);

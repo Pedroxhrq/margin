@@ -34,6 +34,7 @@ const themes = [
 const appearance = {
   theme: document.documentElement.dataset.theme || 'frappe',
   sidebarCollapsed: document.documentElement.dataset.sidebarCollapsed === 'true',
+  boardDetailsCollapsed: document.documentElement.dataset.boardDetailsCollapsed === 'true',
   language: getLanguage()
 };
 let mobileSidebarOpen = false;
@@ -279,13 +280,18 @@ function renderWorld() {
   updateInputFormat();
   board().cards.forEach(updateCalculation);
 }
+function updateBoardTitle() {
+  const title = board().title || t('Untitled board');
+  $('#breadcrumb-title').textContent = title;
+  $('#mobile-board-title').textContent = title;
+  document.title = `${title} · Margin`;
+}
 function render() {
   try { sessionStorage.setItem(tabBoardKey, state.activeBoardId); } catch { /* Selection lasts for this visit. */ }
   renderSidebar();
   $('#board-title').value = board().title;
   $('#board-description').value = board().description;
-  $('#breadcrumb-title').textContent = board().title || t('Untitled board');
-  document.title = `${board().title || t('Untitled board')} · Margin`;
+  updateBoardTitle();
   renderWorld();
 }
 
@@ -412,12 +418,22 @@ function moveLineBy(cardId, rowId, offset) {
 function lineMenu(anchor, cardId, rowId) {
   const rows = cardById(cardId).rows;
   const index = rows.findIndex(row => row.id === rowId);
+  const last = rows.length - 1;
   const attrs = `data-card-id="${cardId}" data-row-id="${rowId}"`;
+  const moveOption = (label, description, symbol, destination) => {
+    const name = h(description);
+    return menuItem('move-line', label, symbol, `${attrs} data-destination="${destination}" aria-label="${name}" title="${name}" ${destination === index ? 'disabled' : ''}`);
+  };
+  const moves = [
+    moveOption('Top', 'Move line to top', 'chevrons-up', 0),
+    moveOption('Up', 'Move line up', 'chevron-up', Math.max(0, index - 1)),
+    moveOption('Down', 'Move line down', 'chevron-down', Math.min(last, index + 1)),
+    moveOption('Bottom', 'Move line to bottom', 'chevrons-down', last)
+  ];
   openPopover(anchor, `line-${rowId}`, [
     `<div class="menu-label">${h('Options for line {number}', { number: index + 1 })}</div>`,
     menuItem('toggle-line', rows[index].excluded ? 'Include in total' : 'Exclude from total', rows[index].excluded ? 'check-circle' : 'pause', attrs),
-    menuItem('move-line-up', 'Move line up', 'up', `${attrs} ${index === 0 ? 'disabled' : ''}`),
-    menuItem('move-line-down', 'Move line down', 'down', `${attrs} ${index === rows.length - 1 ? 'disabled' : ''}`),
+    `<div class="line-moves" role="group" aria-label="${h('Reorder line')}">${moves.join('')}</div>`,
     '<div class="menu-rule"></div>', menuItem('delete-row', 'Delete line', 'trash', attrs)
   ].join(''), 'Line options');
 }
@@ -474,6 +490,7 @@ function applyLanguage() {
   updateSyncNotice();
   applyTheme();
   applySidebar();
+  applyBoardDetails();
 }
 function languageMenu(anchor) {
   const options = LANGUAGES.map(item => menuOption({ label: item.name, preview: symbolPreview(item.short),
@@ -694,7 +711,7 @@ function showNewBoard() {
 }
 function showHelp() {
   closePopover();
-  dialog.innerHTML = dialogHeader('A little help.') + helpContent(!mobile.matches);
+  dialog.innerHTML = dialogHeader('Help') + helpContent(!mobile.matches);
   dialog.showModal();
 }
 function switchBoard(id) {
@@ -822,6 +839,19 @@ function setSidebar(open) {
   if (mobile.matches && open) $('.board-nav', $('#sidebar'))?.focus();
   if (!mobile.matches) persistAppearance();
 }
+function applyBoardDetails() {
+  const collapsed = appearance.boardDetailsCollapsed;
+  const button = $('[data-action="toggle-board-details"]');
+  document.documentElement.dataset.boardDetailsCollapsed = String(collapsed);
+  button.setAttribute('aria-expanded', String(!collapsed));
+  button.title = t(collapsed ? 'Expand board details' : 'Collapse board details');
+  $('#board-details-action').textContent = button.title;
+}
+function setBoardDetailsCollapsed(collapsed) {
+  appearance.boardDetailsCollapsed = collapsed;
+  applyBoardDetails();
+  persistAppearance();
+}
 document.addEventListener('click', (event) => {
   if (suppressClick) { event.preventDefault(); return; }
   const target = event.target.closest('[data-action]');
@@ -837,8 +867,7 @@ document.addEventListener('click', (event) => {
     case 'add-row': addRow(cardId); break;
     case 'line-menu': lineMenu(target, cardId, rowId); break;
     case 'toggle-line': toggleLine(cardId, rowId); break;
-    case 'move-line-up': moveLineBy(cardId, rowId, -1); break;
-    case 'move-line-down': moveLineBy(cardId, rowId, 1); break;
+    case 'move-line': moveLine(cardId, rowId, Number(target.dataset.destination)); break;
     case 'delete-row': deleteRow(cardId, rowId); break;
     case 'card-menu': cardMenu(target, cardId); break;
     case 'theme-menu': themeMenu(target); break;
@@ -887,7 +916,10 @@ document.addEventListener('click', (event) => {
       finishEdit(); board().view = action === 'view-list' ? 'list' : 'canvas'; closePopover(); renderWorld(); saveSoon(); break;
     }
     case 'board-menu': openPopover(target, 'board', `${menuItem('rename-board', 'Rename board', 'edit')}${menuItem('duplicate-board', 'Duplicate board', 'copy')}<div class="menu-rule"></div>${menuItem('undo', 'Undo last change', 'undo')}${menuItem('redo', 'Redo last change', 'arrow')}<div class="menu-rule"></div>${menuItem('delete-board', 'Delete board', 'trash')}`, 'Board options'); break;
-    case 'rename-board': $('#board-title').focus(); $('#board-title').select(); break;
+    case 'toggle-board-details': setBoardDetailsCollapsed(!appearance.boardDetailsCollapsed); break;
+    case 'rename-board':
+      if (mobile.matches && appearance.boardDetailsCollapsed) setBoardDetailsCollapsed(false);
+      $('#board-title').focus(); $('#board-title').select(); break;
     case 'duplicate-board': duplicateBoard(); break;
     case 'delete-board': deleteBoard(); break;
     case 'export-menu': openPopover(target, 'export', `${menuItem('export', 'Export workspace', 'download')}${menuItem('import', 'Import a workspace', 'upload')}${menuItem('restore-backup', 'Restore a backup', 'undo')}<div class="menu-rule"></div>${menuItem('print', 'Print this board', 'print')}`, 'Export and import'); break;
@@ -954,8 +986,7 @@ document.addEventListener('input', (event) => {
   if (field === 'board-title' || field === 'board-description') {
     board()[field === 'board-title' ? 'title' : 'description'] = input.value;
     if (field === 'board-title') {
-      $('#breadcrumb-title').textContent = input.value || t('Untitled board');
-      document.title = `${input.value || t('Untitled board')} · Margin`;
+      updateBoardTitle();
       renderSidebar();
     }
   } else {
@@ -1039,11 +1070,13 @@ document.addEventListener('keydown', (event) => {
   if (dialog.open) return;
   if (canvasController.active || columns.active || lineReorder.active) { event.preventDefault(); return; }
   if (!popover.hidden && popover.contains(target)) {
-    if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    const moveGroup = ['ArrowLeft', 'ArrowRight'].includes(event.key) && target.closest('.line-moves');
+    if (moveGroup || ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
-      const buttons = $$('button:not(:disabled)', popover);
+      const buttons = $$('button:not(:disabled)', moveGroup || popover);
       const index = buttons.indexOf(document.activeElement);
-      buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus();
+      const step = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1;
+      buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + step + buttons.length) % buttons.length]?.focus();
     }
     return;
   }

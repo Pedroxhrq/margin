@@ -262,7 +262,8 @@ try {
   });
 
   await check('help, keyboard shortcuts, and printable layout', async () => {
-    await page.getByRole('button', { name: 'A little help' }).click();
+    await page.getByRole('button', { name: 'Help', exact: true }).click();
+    assert.equal(await page.locator('#dialog-title').textContent(), 'Help');
     assert.equal(await page.locator('#dialog').evaluate((node) => node.open), true);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#dialog').evaluate((node) => node.open), false);
@@ -291,7 +292,7 @@ try {
     assert.equal(await first.locator('.total-value').textContent(), '$3,160.00');
     await phone.getByRole('button', { name: 'Open navigation', exact: true }).click();
     assert.equal(await phone.locator('#sidebar').evaluate((node) => node.inert), false);
-    await phone.getByRole('button', { name: 'A little help' }).click();
+    await phone.getByRole('button', { name: 'Help', exact: true }).click();
     assert.equal(await phone.locator('#dialog').evaluate((node) => node.open), true);
     await phone.getByRole('button', { name: 'Close dialog' }).click();
     await phone.locator('.sidebar-shade').click({ position: { x: 350, y: 400 } });

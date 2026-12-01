@@ -184,7 +184,7 @@ try {
     assert.equal((await page.locator('#sidebar').boundingBox()).width, 184);
     assert.equal((await page.locator('.board-nav').first().boundingBox()).height, 34);
     assert.equal(await page.locator('#board-list').evaluate(node => node.scrollHeight > node.clientHeight), true);
-    assert.equal(await page.getByRole('button', { name: /^Uma ajudinha/ }).isVisible(), true);
+    assert.equal(await page.getByRole('button', { name: 'Ajuda', exact: true }).isVisible(), true);
     assert.match(await card(page).locator('.resize-handle').getAttribute('aria-label'), /^Redimensionar /);
     await card(page).locator('.resize-handle').press('ArrowRight');
     await card(page).locator('.card-menu-button').click();

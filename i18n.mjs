@@ -7,7 +7,6 @@ export const LANGUAGES = [
 let language = globalThis.document?.documentElement.lang === 'pt-BR' ? 'pt-BR' : 'en';
 const english = {
   'page.description': 'A little space to work things out. Arrange annotated calculators, explore your what-ifs, and give every number a little context.',
-  'footer.tip': 'More than a number. Try <code>24 × 8 + 50</code> in any line.',
   'empty.description': 'A budget, a big plan, a back-of-the-envelope thought.<br />Give it a little space of its own.'
 };
 const portuguese = {
@@ -20,8 +19,15 @@ const portuguese = {
   'Excluded from total': 'Linha desconsiderada no total',
   'Line excluded from the total.': 'A linha deixou de contar no total.',
   'Line included in the total.': 'A linha voltou a contar no total.',
+  'Reorder line': 'Reordenar linha',
+  'Top': 'Início',
+  'Up': 'Subir',
+  'Down': 'Descer',
+  'Bottom': 'Fim',
+  'Move line to top': 'Mover linha para o início',
   'Move line up': 'Mover linha para cima',
   'Move line down': 'Mover linha para baixo',
+  'Move line to bottom': 'Mover linha para o fim',
   'Line moved to position {number} of {count}.': 'Linha movida para a posição {number} de {count}.',
   'Drag to resize or double-click to fit content': 'Arraste para redimensionar ou clique duas vezes para ajustar ao conteúdo',
   'Fit to content': 'Ajustar ao conteúdo',
@@ -129,11 +135,12 @@ const portuguese = {
   'New board': 'Novo quadro',
   'Make room for the what-ifs.': 'Dê espaço às possibilidades.',
   'Big ideas start with little numbers.': 'Grandes ideias começam com pequenos números.',
-  'A little help': 'Uma ajudinha',
-  'A little help.': 'Uma ajudinha.',
+  'Help': 'Ajuda',
   'Workspace': 'Área de trabalho',
   'Export': 'Exportar',
   'Board details': 'Detalhes do quadro',
+  'Collapse board details': 'Recolher detalhes do quadro',
+  'Expand board details': 'Expandir detalhes do quadro',
   'Board title': 'Título do quadro',
   'Board description': 'Descrição do quadro',
   'Give this board a little context…': 'Descreva este quadro…',
@@ -161,10 +168,7 @@ const portuguese = {
   'Reset zoom to 100%': 'Restaurar o zoom para 100%',
   'Fit all calculators (F)': 'Enquadrar todas as calculadoras (F)',
   'Fit all calculators': 'Enquadrar todas as calculadoras',
-  'LITTLE TIP': 'DICA',
-  'footer.tip': 'Mais que um número. Experimente <code>24 × 8 + 50</code> em uma linha.',
   'empty.description': 'Um orçamento, um grande plano, uma conta de cabeça.<br />Dê um espaço só para essa ideia.',
-  'Saved in this browser. Just for you.': 'Salvo neste navegador. Só para você.',
   'Options': 'Opções',
   'Language': 'Idioma',
   'Language: {name}': 'Idioma: {name}',
@@ -390,7 +394,7 @@ export function helpContent(expandLines = true) {
     [text('Redo', 'Refazer'), 'Ctrl + Shift + Z'],
     [t('Duplicate calculator'), 'Ctrl + D'],
     [text('Close a menu or cancel a drag', 'Fechar um menu ou cancelar um arraste'), 'Esc'],
-    [t('A little help'), '?']
+    [t('Help'), '?']
   ];
   return `<div class="help-guide">
     <p class="help-intro">${text('Choose a topic to see how it works on your board.', 'Escolha um assunto para ver como usar o recurso no seu quadro.')}</p>
@@ -400,8 +404,8 @@ export function helpContent(expandLines = true) {
       <div class="help-example"><strong>+</strong><code>3 × 95</code><span>${text('Three nights at a hotel', 'Três diárias de hotel')}</span></div>
       ${paragraph('This line adds 285 to the total. Use <code>=</code> to set a new starting value. Press <kbd>Enter</kbd> to move to the next line or create one at the end.',
         'Essa linha soma 285 ao total. Use <code>=</code> para definir um novo valor inicial. Pressione <kbd>Enter</kbd> para ir à próxima linha ou criar uma no fim da lista.')}
-      ${paragraph('Open a line’s <strong>⋯</strong> menu and choose <strong>Move line up</strong> or <strong>Move line down</strong>. To move several places at once, drag ⋯ to the insertion mark. With the keyboard, focus ⋯ and press the Up or Down arrow.',
-        'Abra o menu <strong>⋯</strong> da linha e escolha <strong>Mover linha para cima</strong> ou <strong>Mover linha para baixo</strong>. Para mover a linha várias posições de uma vez, arraste o botão ⋯ até a marca de inserção. Pelo teclado, use Tab para selecionar o botão ⋯ e pressione a seta para cima ou para baixo.')}
+      ${paragraph('In a line’s <strong>⋯</strong> menu, choose <strong>Top</strong> or <strong>Bottom</strong> to move it to the first or last position. <strong>Up</strong> and <strong>Down</strong> move it one place. You can also drag ⋯ to the insertion mark, or focus ⋯ and press the Up or Down arrow.',
+        'No menu <strong>⋯</strong> da linha, escolha <strong>Início</strong> ou <strong>Fim</strong> para levá-la à primeira ou à última posição. <strong>Subir</strong> e <strong>Descer</strong> movem a linha uma posição. Você também pode arrastar o botão ⋯ até a marca de inserção ou selecioná-lo com Tab e usar as setas para cima e para baixo.')}
       ${paragraph('The same menu lets you delete the line or choose <strong>Exclude from total</strong>. An excluded line is crossed out and stays editable. Choose <strong>Include in total</strong> to use it again.',
         'Nesse mesmo menu, você pode excluir a linha ou escolher <strong>Desconsiderar no total</strong>. A linha fica riscada e continua editável. Escolha <strong>Incluir no total</strong> para voltar a usá-la.')}
     `, expandLines)}
@@ -423,6 +427,8 @@ export function helpContent(expandLines = true) {
       ${paragraph('A missing source or a circular link shows an error on its line. Undo can restore a deleted source.', 'Se a calculadora de origem for excluída ou se houver uma referência circular, a linha exibirá um erro. Use Desfazer para recuperar uma calculadora excluída.')}
     `)}
     ${topic(text('Moving and resizing', 'Mover e redimensionar'), 'resize', `
+      ${paragraph('On a phone, tap the board name in the top bar to hide or show the editable board details. When the header is collapsed, tap <strong>+</strong> beside the board’s <strong>⋯</strong> menu to add a calculator. Margin remembers your choice in this browser.',
+        'No celular, toque no nome do quadro na barra superior para ocultar ou mostrar a área de edição do quadro. Com o cabeçalho recolhido, toque em <strong>+</strong> ao lado do menu <strong>⋯</strong> do quadro para adicionar uma calculadora. O Margin guarda sua escolha neste navegador.')}
       ${paragraph('<strong>Cards.</strong> Drag the top edge to move a calculator or the bottom-right corner to resize it. Double-click that corner, or focus it and press Enter, to fit the contents. The calculator menu also offers <strong>Reset size</strong>. Short cards scroll inside and keep the total visible.',
         '<strong>Calculadoras.</strong> Arraste a borda superior para mover a calculadora ou o canto inferior direito para redimensioná-la. Clique duas vezes nesse canto ou selecione-o com Tab e pressione Enter para ajustar o tamanho ao conteúdo. O menu da calculadora também oferece a opção <strong>Restaurar tamanho</strong>. Quando a altura é reduzida, você pode rolar o conteúdo sem perder o total de vista.')}
       ${paragraph('<strong>Columns.</strong> Drag the divider between Expression and Annotation. It leaves room for the Expression heading and the longest entry that fits. Long expressions and annotations wrap. Double-click the divider to reset it.',
