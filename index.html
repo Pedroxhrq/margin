@@ -42,9 +42,9 @@
         <header class="topbar">
           <button class="icon-button sidebar-toggle" data-action="toggle-sidebar" aria-label="Collapse sidebar" aria-controls="sidebar" aria-expanded="true" title="Collapse sidebar"><span data-icon="sidebar-close"></span></button>
           <div class="breadcrumb">
-            <span data-icon="boards"></span><span class="breadcrumb-workspace" data-i18n="Workspace">Workspace</span><span class="breadcrumb-slash">/</span><span class="breadcrumb-title" id="breadcrumb-title">My scratchpad</span>
+            <span data-icon="boards"></span><span class="breadcrumb-workspace" data-i18n="Workspace">Workspace</span><span class="breadcrumb-slash">/</span>
             <button type="button" class="board-details-toggle" data-action="toggle-board-details" aria-controls="board-details" aria-expanded="true" title="Collapse board details">
-              <span class="breadcrumb-title" id="mobile-board-title">My scratchpad</span><span data-icon="chevron-down"></span><span class="sr-only" id="board-details-action">Collapse board details</span>
+              <span class="breadcrumb-title" id="breadcrumb-title">My scratchpad</span><span data-icon="chevron-down"></span><span class="sr-only" id="board-details-action">Collapse board details</span>
             </button>
           </div>
           <div class="topbar-actions">
@@ -58,13 +58,13 @@
         <div class="sync-notice" id="sync-notice" role="status" hidden><span></span><button class="button" data-action="review-storage">Review</button></div>
         <section class="board-intro" id="board-details" aria-label="Board details" data-i18n-label="Board details">
           <div class="intro-copy"><input class="board-title" id="board-title" data-field="board-title" aria-label="Board title" data-i18n-label="Board title" maxlength="100" value="My scratchpad" /><input class="board-description" id="board-description" data-field="board-description" aria-label="Board description" data-i18n-label="Board description" maxlength="300" placeholder="Give this board a little context…" data-i18n-placeholder="Give this board a little context…" /></div>
-          <div class="intro-actions"><button class="button tidy-button" data-action="tidy" title="Arrange calculators neatly" data-i18n-title="Arrange calculators neatly"><span data-icon="tidy"></span> <span data-i18n="Tidy up">Tidy up</span></button><button class="button button-primary" data-action="add-card"><span data-icon="plus"></span> <span data-i18n="New calculator">New calculator</span> <kbd>N</kbd></button></div>
+          <div class="intro-actions"><button class="button tidy-button" data-action="tidy" title="Arrange calculators neatly" data-i18n-title="Arrange calculators neatly"><span data-icon="tidy"></span> <span data-i18n="Tidy up">Tidy up</span></button><button type="button" class="button button-primary board-add" data-action="add-card" aria-keyshortcuts="N"><span data-icon="plus"></span> <span data-i18n="New calculator">New calculator</span> <kbd aria-hidden="true">N</kbd></button></div>
         </section>
         <div class="board-bar">
           <div class="board-meta"><span class="calculator-count" id="calculator-count"></span><button class="input-format-button" data-action="input-format" aria-haspopup="dialog">Numbers: 1,234.56</button></div>
           <div class="board-bar-actions">
             <div class="view-switch" role="group" aria-label="Board view" data-i18n-label="Board view"><button data-action="view-canvas" aria-pressed="true" title="Freeform view" data-i18n-title="Freeform view"><span data-icon="boards"></span><span data-i18n="Freeform">Freeform</span></button><button data-action="view-list" aria-pressed="false" title="List view" data-i18n-title="List view"><span data-icon="list"></span><span data-i18n="List">List</span></button></div>
-            <button type="button" class="button button-primary compact-add-card" data-action="add-card" aria-label="New calculator" data-i18n-label="New calculator" title="New calculator" data-i18n-title="New calculator"><span data-icon="plus"></span></button>
+            <button type="button" class="button button-primary board-add compact-add-card" data-action="add-card" aria-label="New calculator" data-i18n-label="New calculator" title="New calculator" data-i18n-title="New calculator" aria-keyshortcuts="N"><span data-icon="plus"></span> <span data-i18n="New calculator">New calculator</span></button>
             <button class="icon-button" data-action="board-menu" aria-label="Board options" data-i18n-label="Board options" aria-haspopup="dialog"><span data-icon="more"></span></button>
           </div>
         </div>

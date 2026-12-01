@@ -32,6 +32,27 @@ async function selectFormat(page, locale) {
   await page.locator('[data-action="input-format"]').click();
   await page.locator(`[data-action="set-input-format"][data-locale="${locale}"]`).click();
 }
+async function checkBoardActions(page, { name = 'New calculator', iconOnly = false } = {}) {
+  const add = page.getByRole('button', { name, exact: true });
+  assert.equal(await add.count(), 1);
+  assert.equal(await add.locator('[data-icon="plus"] svg').isVisible(), true);
+  assert.equal(await add.locator('[data-i18n="New calculator"]').isVisible(), !iconOnly);
+  const [addBox, menuBox, formatBox] = await Promise.all([
+    add.boundingBox(),
+    page.locator('[data-action="board-menu"]').boundingBox(),
+    page.locator('.input-format-button').boundingBox(),
+  ]);
+  assert.equal(addBox.height, formatBox.height);
+  assert.equal(menuBox.height, formatBox.height);
+  assert.equal(menuBox.width, formatBox.height);
+  assert.ok(Math.abs(menuBox.y - formatBox.y) < 1);
+  if (iconOnly) {
+    assert.equal(addBox.width, formatBox.height);
+    assert.ok(Math.abs(addBox.y - menuBox.y) < 1);
+    const gap = menuBox.x - (addBox.x + addBox.width);
+    assert.ok(gap >= 12, `Mobile board actions are only ${gap}px apart`);
+  }
+}
 async function importFile(page, buffer, restore = false) {
   if (restore) {
     await page.locator('[data-action="export-menu"]').click();
@@ -261,27 +282,19 @@ try {
     const { context, page } = await open(initialWorkspace(), { viewport: { width: 320, height: 720 }, hasTouch: true });
     const details = page.locator('#board-details'), toggle = page.locator('.board-details-toggle');
     const canvas = page.locator('#canvas'), title = page.locator('#board-title');
-    const fullAdd = details.locator('[data-action="add-card"]');
     const compactAdd = page.locator('.board-bar-actions [data-action="add-card"]');
     const initial = await stored(page);
     const expandedHeight = (await canvas.boundingBox()).height;
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-    assert.equal(await fullAdd.isVisible(), true);
-    assert.equal(await compactAdd.isVisible(), false);
+    await checkBoardActions(page, { iconOnly: true });
     await page.getByRole('button', { name: /My scratchpad.*Collapse board details/ }).tap();
     assert.equal(await details.isVisible(), false);
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     assert.ok((await canvas.boundingBox()).height > expandedHeight + 50);
     assert.ok(await canvas.evaluate(node => Math.abs(node.getBoundingClientRect().bottom - innerHeight) < .5));
     assert.deepEqual(await stored(page), initial);
-    const add = page.getByRole('button', { name: 'New calculator', exact: true });
-    assert.equal(await add.innerText(), '');
-    assert.equal(await add.locator('[data-icon="plus"] svg').isVisible(), true);
-    const addBox = await add.boundingBox(), menuBox = await page.getByRole('button', { name: 'Board options' }).boundingBox();
-    assert.ok(addBox.width === addBox.height && addBox.width >= 44);
-    const gap = menuBox.x - (addBox.x + addBox.width);
-    assert.ok(gap >= 0 && gap <= 8 && Math.abs(addBox.y + addBox.height / 2 - menuBox.y - menuBox.height / 2) < 1);
-    await add.tap();
+    await checkBoardActions(page, { iconOnly: true });
+    await compactAdd.tap();
     const cards = page.locator('.calculator');
     assert.equal(await cards.count(), initial.boards[0].cards.length + 1);
     assert.ok(await cards.last().locator('.card-title').evaluate(node => node === document.activeElement));
@@ -297,10 +310,14 @@ try {
     assert.equal(await compactAdd.isVisible(), false);
     await page.emulateMedia({ media: 'screen' });
     await page.setViewportSize({ width: 761, height: 720 });
-    assert.equal(await toggle.isVisible(), false);
-    assert.equal(await details.isVisible(), true);
-    assert.equal(await compactAdd.isVisible(), false);
-    assert.equal(await fullAdd.isVisible(), true);
+    assert.equal(await toggle.isVisible(), true);
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await details.isVisible(), false);
+    await checkBoardActions(page);
+    const largerText = await page.addStyleTag({ content: 'html { font-size: 125% }' });
+    const optionsBox = await page.locator('[data-action="board-menu"]').boundingBox();
+    assert.ok(optionsBox.x + optionsBox.width <= page.viewportSize().width, 'The board menu must fit with enlarged text');
+    await largerText.evaluate(style => style.remove());
     await page.setViewportSize({ width: 320, height: 720 });
     assert.equal(await details.isVisible(), false);
     await page.locator('[data-action="language-menu"]').tap();
@@ -309,7 +326,7 @@ try {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     await page.getByRole('button', { name: /Expandir detalhes do quadro/ }).press('Enter');
     assert.equal(await details.isVisible(), true);
-    assert.equal(await compactAdd.isVisible(), false);
+    await checkBoardActions(page, { name: 'Nova calculadora', iconOnly: true });
     await page.getByRole('button', { name: /Recolher detalhes do quadro/ }).press('Space');
     assert.equal(await details.isVisible(), false);
     await page.getByRole('button', { name: 'Opções do quadro' }).tap();
@@ -318,11 +335,52 @@ try {
     assert.ok(await title.evaluate(input => input === document.activeElement && input.selectionEnd - input.selectionStart === input.value.length));
     const longName = 'Planejamento dos gastos com transporte e alimentação';
     await title.fill(longName);
-    assert.equal(await page.locator('#mobile-board-title').textContent(), longName);
+    assert.equal(await toggle.locator('#breadcrumb-title').textContent(), longName);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     await page.waitForFunction(({ key, name }) => JSON.parse(localStorage.getItem(key)).boards[0].title === name, { key: STORAGE_KEY, name: longName });
     await page.reload();
     assert.equal(await title.inputValue(), longName);
+    assert.equal(await details.isVisible(), true);
+    await context.close();
+  });
+
+  await check('desktop board details collapse by mouse or keyboard and reopen for renaming', async () => {
+    const { context, page } = await open();
+    const details = page.locator('#board-details'), canvas = page.locator('#canvas');
+    const toggle = page.locator('.board-details-toggle');
+    const expandedHeight = (await canvas.boundingBox()).height;
+    const original = await stored(page);
+    await checkBoardActions(page);
+    await toggle.hover();
+    const barBox = await page.locator('.topbar').boundingBox(), nameBox = await toggle.boundingBox();
+    const clearance = Math.min(nameBox.y - barBox.y, barBox.y + barBox.height - nameBox.y - nameBox.height);
+    assert.ok(clearance >= 5, 'The board-name hover highlight needs space above and below');
+    await page.locator('[data-action="toggle-sidebar"]').focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await toggle.evaluate(node => node.matches(':focus-visible') && getComputedStyle(node).outlineStyle === 'solid'));
+    const ring = await toggle.evaluate(node => {
+      const style = getComputedStyle(node);
+      return parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    });
+    assert.ok(clearance - ring >= 2, 'The keyboard focus ring must fit inside the top bar');
+    await page.getByRole('button', { name: /My scratchpad.*Collapse board details/ }).click();
+    assert.equal(await details.isVisible(), false);
+    assert.ok((await canvas.boundingBox()).height > expandedHeight);
+    assert.equal(await page.getByRole('group', { name: 'Board view' }).isVisible(), true);
+    assert.deepEqual(await stored(page), original);
+    await page.reload();
+    assert.equal(await page.getByRole('button', { name: /My scratchpad.*Expand board details/ }).isVisible(), true);
+    await checkBoardActions(page);
+    await page.getByRole('button', { name: 'New calculator', exact: true }).click();
+    assert.equal(await page.locator('.calculator').count(), original.boards[0].cards.length + 1);
+    assert.equal(await details.isVisible(), false);
+    await page.getByRole('button', { name: 'Board options' }).click();
+    await page.getByRole('button', { name: 'Rename board' }).click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(await page.locator('#board-title').evaluate(input => input === document.activeElement && input.selectionStart === 0 && input.selectionEnd === input.value.length));
+    await toggle.press('Space');
+    assert.equal(await details.isVisible(), false);
+    await toggle.press('Enter');
     assert.equal(await details.isVisible(), true);
     await context.close();
   });

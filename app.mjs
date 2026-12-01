@@ -283,7 +283,6 @@ function renderWorld() {
 function updateBoardTitle() {
   const title = board().title || t('Untitled board');
   $('#breadcrumb-title').textContent = title;
-  $('#mobile-board-title').textContent = title;
   document.title = `${title} · Margin`;
 }
 function render() {
@@ -433,8 +432,9 @@ function lineMenu(anchor, cardId, rowId) {
   openPopover(anchor, `line-${rowId}`, [
     `<div class="menu-label">${h('Options for line {number}', { number: index + 1 })}</div>`,
     menuItem('toggle-line', rows[index].excluded ? 'Include in total' : 'Exclude from total', rows[index].excluded ? 'check-circle' : 'pause', attrs),
-    `<div class="line-moves" role="group" aria-label="${h('Reorder line')}">${moves.join('')}</div>`,
-    '<div class="menu-rule"></div>', menuItem('delete-row', 'Delete line', 'trash', attrs)
+    menuItem('delete-row', 'Delete line', 'trash', attrs),
+    '<div class="menu-rule" role="separator"></div>',
+    `<div class="line-moves" role="group" aria-label="${h('Reorder line')}">${moves.join('')}</div>`
   ].join(''), 'Line options');
 }
 
@@ -918,7 +918,7 @@ document.addEventListener('click', (event) => {
     case 'board-menu': openPopover(target, 'board', `${menuItem('rename-board', 'Rename board', 'edit')}${menuItem('duplicate-board', 'Duplicate board', 'copy')}<div class="menu-rule"></div>${menuItem('undo', 'Undo last change', 'undo')}${menuItem('redo', 'Redo last change', 'arrow')}<div class="menu-rule"></div>${menuItem('delete-board', 'Delete board', 'trash')}`, 'Board options'); break;
     case 'toggle-board-details': setBoardDetailsCollapsed(!appearance.boardDetailsCollapsed); break;
     case 'rename-board':
-      if (mobile.matches && appearance.boardDetailsCollapsed) setBoardDetailsCollapsed(false);
+      if (appearance.boardDetailsCollapsed) setBoardDetailsCollapsed(false);
       $('#board-title').focus(); $('#board-title').select(); break;
     case 'duplicate-board': duplicateBoard(); break;
     case 'delete-board': deleteBoard(); break;

@@ -447,6 +447,9 @@ try {
     await page.setViewportSize({ width: 360, height: 820 });
     await rows.last().locator('.row-options').tap();
     const moves = page.getByRole('group', { name: 'Reorder line' });
+    const lineMenu = page.getByRole('dialog', { name: 'Line options', exact: true });
+    assert.equal(await lineMenu.getByRole('separator').isVisible(), true);
+    assert.equal(await lineMenu.locator('[data-action="delete-row"] + [role="separator"] + .line-moves:last-child').isVisible(), true);
     assert.deepEqual(await moves.locator('.option-label').allTextContents(), ['Top', 'Up', 'Down', 'Bottom']);
     assert.ok(await moves.locator('button').evaluateAll(buttons => buttons.every(button => button.offsetTop === buttons[0].offsetTop && button.offsetWidth >= 44 && button.offsetHeight >= 44)));
     const top = page.getByRole('button', { name: 'Move line to top' });
@@ -477,6 +480,8 @@ try {
     assert.equal(await total(page), '30');
     await rows.first().locator('.row-options').press('Enter');
     assert.equal(await up.isDisabled(), true);
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await lineMenu.getByRole('button', { name: 'Delete line' }).evaluate(n => n === document.activeElement), true);
     await page.keyboard.press('ArrowDown');
     assert.equal(await down.evaluate(n => n === document.activeElement), true);
     await page.keyboard.press('Escape');

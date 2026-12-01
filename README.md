@@ -22,7 +22,7 @@ On the starter board, **Monthly rhythm** has $1,360 left and **A weekend away** 
 
 Create a board from the sidebar. Give it a title and description, then choose **New calculator** for each scenario. The sidebar switches boards and can be collapsed. The board menu includes rename, duplicate, delete, undo, and redo. Calculator menus let you choose one of six accent colors, rename, duplicate, delete, copy the total, adjust the size, or set up currency conversion.
 
-On a phone, tap the board name in the top bar to hide or show the editable title and description. When the header is collapsed, tap **+** beside the board’s **⋯** menu to add a calculator. Margin remembers your choice in this browser. Choosing **Rename board** opens the section and selects the title.
+Click or tap the board name in the top bar to hide or show the editable title and description. **New calculator** stays available when the header is collapsed. On mobile, it appears as **+** beside the board’s **⋯** menu in either state. Margin remembers your choice when you reload or resize the window. **Rename board** opens the header and selects the title.
 
 **Freeform** remembers each card's position, size, and the board's zoom and pan. **Tidy up** arranges cards in rows. **Fit all calculators** frames them together. **List** lays them out for reading, and small screens use a single scrollable column. Returning to Freeform restores the saved layout.
 
@@ -52,7 +52,7 @@ Margin evaluates the expression in the middle first, then applies the operator o
 
 - The left operator can set (`=`), add, subtract, multiply, or divide. Expressions support parentheses, powers (`^`), unary signs, scientific notation (`1e3`), and percentages. Both `* / -` and `× ÷ −` work. `150 × 20%` gives `30`.
 - Choose **Add a line**, or press `Enter` in a line to advance and create one at the end. `Shift + Enter` inserts a line immediately below the current one.
-- Open a line’s **⋯** menu. **Top** and **Bottom** move it to the first or last position. **Up** and **Down** move it one place. You can also drag **⋯** to the insertion mark. The operator, expression, links, annotation, and inclusion setting move with the line. Undo reverses the move in one step.
+- At the bottom of a line’s **⋯** menu, **Top** and **Bottom** move it to the first or last position. **Up** and **Down** move it one place. You can also drag **⋯** to the insertion mark. The operator, expression, links, annotation, and inclusion setting move with the line. Undo reverses the move in one step.
 - Use **Exclude from total** to try a scenario with a line switched off. It stays editable and visibly crossed out. **Include in total** brings it back. **Delete line** removes it. Blank and excluded lines contribute nothing. Invalid active expressions, division by zero, and broken links identify the affected line and withhold the total until corrected.
 
 ### Number formats and linked totals
@@ -165,7 +165,7 @@ No quadro de exemplo em português, **Ritmo do mês** tem um saldo de US$ 1.360 
 
 Crie um quadro pela barra lateral. Dê um título e uma descrição a ele e escolha **Nova calculadora** para cada cenário. A barra lateral permite alternar entre os quadros e pode ser recolhida. No menu do quadro, você pode renomear, duplicar, excluir, desfazer e refazer alterações. Já o menu da calculadora permite escolher entre seis cores de destaque, renomear, duplicar, excluir, copiar o total, ajustar o tamanho e configurar a conversão de moedas.
 
-No celular, toque no nome do quadro na barra superior para ocultar ou mostrar o título e a descrição. Com o cabeçalho recolhido, toque em **+** ao lado do menu **⋯** do quadro para adicionar uma calculadora. O Margin guarda sua escolha neste navegador. A opção **Renomear quadro** abre essa seção e seleciona o título.
+Clique ou toque no nome do quadro na barra superior para ocultar ou mostrar o título e a descrição. O botão **Nova calculadora** continua disponível quando o cabeçalho está recolhido. No celular, ele aparece como **+** ao lado do menu **⋯** do quadro, com o cabeçalho aberto ou recolhido. O Margin mantém sua escolha ao recarregar a página ou redimensionar a janela. A opção **Renomear quadro** abre o cabeçalho e seleciona o título.
 
 A visualização **Livre** guarda a posição e o tamanho das calculadoras, o nível de zoom e a posição do quadro na tela. **Organizar** distribui as calculadoras em fileiras. **Enquadrar todas as calculadoras** ajusta a visualização para que apareçam juntas. A opção **Lista** facilita a leitura. Em telas pequenas, as calculadoras aparecem em uma única coluna com rolagem. Ao voltar à visualização livre, você recupera a disposição salva.
 
@@ -195,7 +195,7 @@ O Margin calcula primeiro a expressão do meio e depois aplica a operação da e
 
 - A operação à esquerda pode definir (`=`), somar, subtrair, multiplicar ou dividir o total. A expressão aceita parênteses, potências (`^`), sinais positivo e negativo, notação científica (`1e3`) e porcentagens. Tanto `* / -` quanto `× ÷ −` funcionam. `150 × 20%` resulta em `30`.
 - Escolha **Adicionar linha** ou pressione `Enter` em uma linha para avançar. Na última linha, a tecla cria uma nova. `Shift + Enter` insere uma linha logo abaixo da atual.
-- Abra o menu **⋯** da linha. **Início** e **Fim** levam a linha à primeira ou à última posição. **Subir** e **Descer** movem a linha uma posição. Você também pode arrastar o botão **⋯** até a marca de inserção. A operação, a expressão, os vínculos, a anotação e a escolha de incluir ou desconsiderar a linha acompanham a mudança. A opção **Desfazer** reverte o movimento em uma etapa.
+- No fim do menu **⋯** da linha, **Início** e **Fim** levam a linha à primeira ou à última posição. **Subir** e **Descer** movem a linha uma posição. Você também pode arrastar o botão **⋯** até a marca de inserção. A operação, a expressão, os vínculos, a anotação e a escolha de incluir ou desconsiderar a linha acompanham a mudança. A opção **Desfazer** reverte o movimento em uma etapa.
 - Escolha **Desconsiderar no total** para experimentar um cenário sem aquela linha. Ela fica riscada e continua editável. **Incluir no total** volta a usá-la. **Excluir linha** a remove. Linhas vazias ou desconsideradas não entram na soma nem nas demais operações. Uma expressão ativa inválida, uma divisão por zero ou um vínculo quebrado sinaliza a linha que precisa de correção e suspende a exibição do total.
 
 ### Formatos numéricos e totais vinculados
