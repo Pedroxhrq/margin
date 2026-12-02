@@ -26,10 +26,12 @@ Click or tap the board name in the top bar to hide or show the editable title an
 
 **Freeform** remembers each card's position, size, and the board's zoom and pan. **Tidy up** arranges cards in rows. **Fit all calculators** frames them together. **List** lays them out for reading, and small screens use a single scrollable column. Returning to Freeform restores the saved layout.
 
-| Freeform control | Action |
+On desktop, open **Board options** (⋯) and check **Zoom with the scroll wheel** to swap the first two controls below. Margin remembers the setting for every board in this browser.
+
+| Freeform control | Default action |
 | --- | --- |
-| Wheel up / down | Zoom in / out around the pointer, including over a card |
-| `Ctrl` + wheel, or `⌘` + wheel | Scroll vertically. Over a short card, scroll its contents first, then the board at the edge |
+| Wheel up / down | Scroll vertically. Over a short card, scroll its contents first, then the board at the edge |
+| `Ctrl` + wheel, or `⌘` + wheel | Zoom in / out around the pointer, including over a card |
 | `Shift` + wheel | Scroll horizontally |
 | `−` / `+` in the centered toolbar | Zoom out / in around the center of the board |
 | `100%` with the reset icon | Return to the default zoom |
@@ -169,10 +171,12 @@ Clique ou toque no nome do quadro na barra superior para ocultar ou mostrar o t�
 
 A visualização **Livre** guarda a posição e o tamanho das calculadoras, o nível de zoom e a posição do quadro na tela. **Organizar** distribui as calculadoras em fileiras. **Enquadrar todas as calculadoras** ajusta a visualização para que apareçam juntas. A opção **Lista** facilita a leitura. Em telas pequenas, as calculadoras aparecem em uma única coluna com rolagem. Ao voltar à visualização livre, você recupera a disposição salva.
 
-| Controle na visualização livre | Ação |
+No computador, abra **Opções do quadro** (⋯) e marque **Zoom com a roda do mouse** para inverter os dois primeiros controles da tabela. O Margin guarda essa preferência para todos os quadros neste navegador.
+
+| Controle na visualização livre | Ação padrão |
 | --- | --- |
-| Roda do mouse para cima / para baixo | Aumenta / diminui o zoom no ponto do cursor, inclusive sobre uma calculadora |
-| `Ctrl` + roda do mouse ou `⌘` + roda do mouse | Rola na vertical. Dentro de uma calculadora de altura reduzida, rola primeiro o conteúdo e, ao chegar à borda, o quadro |
+| Roda do mouse para cima / para baixo | Rola na vertical. Dentro de uma calculadora de altura reduzida, rola primeiro o conteúdo e, ao chegar à borda, o quadro |
+| `Ctrl` + roda do mouse ou `⌘` + roda do mouse | Aumenta / diminui o zoom no ponto do cursor, inclusive sobre uma calculadora |
 | `Shift` + roda do mouse | Rola na horizontal |
 | `−` / `+` na barra central | Diminui / aumenta o zoom a partir do centro do quadro |
 | `100%` com o ícone de restaurar | Volta ao zoom padrão |

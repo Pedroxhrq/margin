@@ -3,7 +3,7 @@ import { autosizeCard, fitContentWidth } from './card-layout.mjs';
 import { MIN_CARD_WIDTH, MAX_CARD_WIDTH, minimumCardHeight, MAX_CARD_HEIGHT, BASE_CANVAS_SCALE, MIN_ZOOM, MAX_ZOOM } from './model.mjs';
 import { t } from './i18n.mjs';
 
-export function createCanvasController({ canvas, world, board, cardElement, isStacked, editingLayout, snapshot, finishEdit, closePopover, checkpoint, pushHistory, saveSoon, renderWorld, announce, toast, selectCard, suppressNextClick, afterGesture }) {
+export function createCanvasController({ canvas, world, board, cardElement, isStacked, zoomWithWheel, editingLayout, snapshot, finishEdit, closePopover, checkpoint, pushHistory, saveSoon, renderWorld, announce, toast, selectCard, suppressNextClick, afterGesture }) {
   let tool = 'select', spaceHeld = false, gesture;
   let wheelZoomDelta = 0, lastWheelZoomTime = 0, lastWheelDirection = 0;
   const cardById = id => board().cards.find(card => card.id === id);
@@ -195,15 +195,16 @@ canvas.addEventListener('dblclick', event => {
   if (handle && event.button === 0) fitCardToContent(cardById(handle.closest('[data-card]').dataset.card));
 });
 canvas.addEventListener('wheel', (event) => {
-  const vertical = event.ctrlKey || event.metaKey;
+  const modified = event.ctrlKey || event.metaKey;
   const stacked = isStacked();
-  if (stacked && !vertical) return;
+  if (stacked && !modified) return;
   event.preventDefault();
   if (gesture || editingLayout()) return;
   closePopover();
   const mode = event.deltaMode;
-  const horizontal = !vertical && (event.shiftKey || !event.deltaY);
-  if (vertical || horizontal) {
+  const horizontal = !modified && (event.shiftKey || !event.deltaY);
+  const zoom = !stacked && !horizontal && (zoomWithWheel() ? !modified : modified);
+  if (!zoom) {
     wheelZoomDelta = 0;
     lastWheelDirection = 0;
     const pageSize = horizontal ? canvas.clientWidth : canvas.clientHeight;
@@ -213,7 +214,7 @@ canvas.addEventListener('wheel', (event) => {
     if (!distance) return;
     if (stacked) { canvas.scrollTop += distance; return; }
     const camera = board().camera;
-    const content = vertical && event.target.closest('.card-content');
+    const content = !horizontal && event.target.closest('.card-content');
     if (content && (distance < 0 ? content.scrollTop > 0 : content.scrollTop + content.clientHeight < content.scrollHeight - 1)) {
       content.scrollTop += distance / (camera.zoom * BASE_CANVAS_SCALE);
       return;
@@ -225,6 +226,7 @@ canvas.addEventListener('wheel', (event) => {
   }
   // Respond to the first notch even at low sensitivity, then accumulate smooth trackpad deltas.
   const delta = mode === 0 ? event.deltaY : event.deltaY * 40;
+  if (!delta) return;
   const direction = Math.sign(delta);
   const newGesture = direction !== lastWheelDirection || event.timeStamp - lastWheelZoomTime > 180;
   if (newGesture) wheelZoomDelta = 0;

@@ -92,10 +92,8 @@ try {
     const worldBefore = await page.locator('.board-world').getAttribute('style');
     const box = await content.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.keyboard.down('Control');
     await page.mouse.wheel(0, 140);
     await page.waitForFunction(() => document.querySelector('.card-content').scrollTop > 0);
-    await page.keyboard.up('Control');
     assert.deepEqual(await card(page).locator('.card-total').boundingBox(), totalBefore);
     assert.equal(await page.locator('.board-world').getAttribute('style'), worldBefore);
     await content.evaluate(node => { node.scrollTop = node.scrollHeight; });

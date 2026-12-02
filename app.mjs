@@ -35,6 +35,7 @@ const appearance = {
   theme: document.documentElement.dataset.theme || 'frappe',
   sidebarCollapsed: document.documentElement.dataset.sidebarCollapsed === 'true',
   boardDetailsCollapsed: document.documentElement.dataset.boardDetailsCollapsed === 'true',
+  zoomWithWheel: document.documentElement.dataset.zoomWithWheel === 'true',
   language: getLanguage()
 };
 let mobileSidebarOpen = false;
@@ -272,6 +273,7 @@ const lineReorder = createLineReorder({ world, closePopover, moveLine, suppressN
 const renderCards = createCardRenderer(world, cardMarkup);
 const canvasController = createCanvasController({
   canvas, world, board, cardElement, isStacked, snapshot, finishEdit, closePopover,
+  zoomWithWheel: () => appearance.zoomWithWheel,
   editingLayout: () => columns.active || lineReorder.active,
   checkpoint, pushHistory, saveSoon, renderWorld, announce, toast,
   selectCard(id, element) { selectedId = id; element.style.zIndex = ++maxZ; },
@@ -483,9 +485,29 @@ function menuItem(action, label, symbol, extra = '') {
   return menuOption({ label: t(label), preview: icon(symbol, 'option-icon'),
     className: action.startsWith('delete') ? 'danger' : '', attributes: `data-action="${action}" ${extra}` });
 }
-function persistAppearance() {
-  try { localStorage.setItem(appearanceKey, JSON.stringify(appearance)); }
-  catch { toast('Appearance changed for this visit. This browser could not save the preference.'); }
+function wheelHint() {
+  return t(appearance.zoomWithWheel ? 'Hold Ctrl or ⌘ to scroll vertically in Freeform.' : 'Hold Ctrl or ⌘ to zoom in Freeform.');
+}
+function boardMenu(anchor) {
+  const divider = '<div class="menu-rule"></div>';
+  const wheelOption = `<label class="menu-option wheel-preference">
+    <span class="option-label"><span id="wheel-zoom-label">${h('Zoom with the scroll wheel')}</span><small id="wheel-zoom-hint">${escape(wheelHint())}</small></span>
+    <input type="checkbox" id="wheel-zoom" aria-labelledby="wheel-zoom-label" aria-describedby="wheel-zoom-hint" ${appearance.zoomWithWheel ? 'checked' : ''} />
+  </label>`;
+  openPopover(anchor, 'board', [
+    menuItem('rename-board', 'Rename board', 'edit'), menuItem('duplicate-board', 'Duplicate board', 'copy'), divider,
+    menuItem('undo', 'Undo last change', 'undo'), menuItem('redo', 'Redo last change', 'arrow'), divider,
+    mobile.matches ? '' : wheelOption + divider,
+    menuItem('delete-board', 'Delete board', 'trash')
+  ].join(''), 'Board options');
+}
+function persistAppearance(key) {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(appearanceKey)); } catch { /* Replace unreadable preferences with the current settings. */ }
+  const preferences = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : { ...appearance };
+  preferences[key] = appearance[key];
+  try { localStorage.setItem(appearanceKey, JSON.stringify(preferences)); }
+  catch { toast('Preference changed for this visit. This browser could not save it.'); }
 }
 function applyLanguage() {
   setLanguage(appearance.language);
@@ -513,7 +535,7 @@ function changeLanguage(value) {
   appearance.language = value;
   applyLanguage();
   render();
-  persistAppearance();
+  persistAppearance('language');
   $('[data-action="language-menu"]').focus({ preventScroll: true });
 }
 function applyTheme() {
@@ -541,7 +563,7 @@ function setTheme(id) {
   if (!themes.some((theme) => theme.id === id)) return;
   appearance.theme = id;
   applyTheme();
-  persistAppearance();
+  persistAppearance('theme');
   $('[data-action="theme-menu"]').focus({ preventScroll: true });
   announce(t('Theme changed to Catppuccin {name}.', { name: $('#theme-name').textContent }));
 }
@@ -721,7 +743,7 @@ function showNewBoard() {
 }
 function showHelp() {
   closePopover();
-  dialog.innerHTML = dialogHeader('Help') + helpContent(!mobile.matches);
+  dialog.innerHTML = dialogHeader('Help') + helpContent(!mobile.matches, appearance.zoomWithWheel);
   dialog.showModal();
 }
 function switchBoard(id) {
@@ -847,7 +869,7 @@ function setSidebar(open) {
   applySidebar();
   if (returnFocus) $('[data-action="toggle-sidebar"]').focus({ preventScroll: true });
   if (mobile.matches && open) $('.board-nav', $('#sidebar'))?.focus();
-  if (!mobile.matches) persistAppearance();
+  if (!mobile.matches) persistAppearance('sidebarCollapsed');
 }
 function applyBoardDetails() {
   const collapsed = appearance.boardDetailsCollapsed;
@@ -860,7 +882,7 @@ function applyBoardDetails() {
 function setBoardDetailsCollapsed(collapsed) {
   appearance.boardDetailsCollapsed = collapsed;
   applyBoardDetails();
-  persistAppearance();
+  persistAppearance('boardDetailsCollapsed');
 }
 document.addEventListener('click', (event) => {
   if (suppressClick) { event.preventDefault(); return; }
@@ -925,7 +947,7 @@ document.addEventListener('click', (event) => {
     case 'view-canvas': case 'view-list': {
       finishEdit(); board().view = action === 'view-list' ? 'list' : 'canvas'; closePopover(); renderWorld(); saveSoon(); break;
     }
-    case 'board-menu': openPopover(target, 'board', `${menuItem('rename-board', 'Rename board', 'edit')}${menuItem('duplicate-board', 'Duplicate board', 'copy')}<div class="menu-rule"></div>${menuItem('undo', 'Undo last change', 'undo')}${menuItem('redo', 'Redo last change', 'arrow')}<div class="menu-rule"></div>${menuItem('delete-board', 'Delete board', 'trash')}`, 'Board options'); break;
+    case 'board-menu': boardMenu(target); break;
     case 'toggle-board-details': setBoardDetailsCollapsed(!appearance.boardDetailsCollapsed); break;
     case 'rename-board':
       if (appearance.boardDetailsCollapsed) setBoardDetailsCollapsed(false);
@@ -1027,7 +1049,12 @@ document.addEventListener('input', (event) => {
 });
 document.addEventListener('change', (event) => {
   if (event.target === $('#import-file')) { importWorkspace(event.target.files[0]); return; }
-
+  if (event.target.id === 'wheel-zoom') {
+    appearance.zoomWithWheel = event.target.checked;
+    document.documentElement.dataset.zoomWithWheel = String(appearance.zoomWithWheel);
+    $('#wheel-zoom-hint').textContent = wheelHint();
+    persistAppearance('zoomWithWheel');
+  }
 });
 document.addEventListener('submit', (event) => {
   if (event.target.dataset.form !== 'new-board') return;
@@ -1083,7 +1110,7 @@ document.addEventListener('keydown', (event) => {
     const moveGroup = ['ArrowLeft', 'ArrowRight'].includes(event.key) && target.closest('.line-moves');
     if (moveGroup || ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
       event.preventDefault();
-      const buttons = $$('button:not(:disabled)', moveGroup || popover);
+      const buttons = $$('button:not(:disabled), input[type="checkbox"]', moveGroup || popover);
       const index = buttons.indexOf(document.activeElement);
       const step = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1;
       buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + step + buttons.length) % buttons.length]?.focus();

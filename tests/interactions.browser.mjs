@@ -249,7 +249,7 @@ try {
     assert.ok(Math.abs(fresh.x + fresh.width / 2 - centerX) <= 1, 'New calculators must stay centered');
     await context.close();
   });
-  await check('wheel zoom anchors to the pointer and modifier scrolling stays on its axis', async () => {
+  await check('desktop wheel preferences swap scrolling and pointer zoom and persist across reloads', async () => {
     const tall = newCard({ height: 260, rows: Array.from({ length: 20 }, () => newRow('+', '1')) });
     const { context, page } = await open({ cards: [tall] });
     const canvas = page.locator('#canvas'), content = card(page).locator('.card-content');
@@ -262,6 +262,41 @@ try {
       for (let i = 0; i < count; i++) allowed = node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ...props }));
       return allowed;
     }, { props: { ...point, ...init }, count });
+    const options = page.getByRole('button', { name: 'Board options', exact: true });
+    const preference = page.getByRole('checkbox', { name: 'Zoom with the scroll wheel' });
+    await options.click();
+    assert.equal(await preference.isChecked(), false);
+    await page.keyboard.press('Escape');
+    const initial = await origin();
+    await wheel(canvas, { deltaY: 80 });
+    assert.ok(Math.abs((await origin())[1] - initial[1] + 80) <= 1);
+    assert.equal(await label.textContent(), '100%');
+    await wheel(canvas, { deltaY: -80 });
+    await wheel(content, { deltaY: 60 });
+    assert.ok(await content.evaluate(node => node.scrollTop > 0));
+    assert.deepEqual(await origin(), initial);
+    await content.evaluate(node => { node.scrollTop = 0; });
+    await wheel(canvas, { shiftKey: true, deltaY: 40 });
+    assert.ok(Math.abs((await origin())[0] - initial[0] + 40) <= 1);
+    await wheel(canvas, { deltaX: -40 });
+    const defaultBefore = await card(page).boundingBox();
+    await wheel(content, { ctrlKey: true, deltaY: -120 });
+    assert.equal(await label.textContent(), '110%');
+    const defaultAfter = await card(page).boundingBox();
+    for (const [axis, anchor] of [['x', point.clientX], ['y', point.clientY]]) {
+      assert.ok(Math.abs((anchor - defaultBefore[axis]) * 1.1 - (anchor - defaultAfter[axis])) < 1.5);
+    }
+    await wheel(content, { metaKey: true, deltaY: 120 });
+    assert.equal(await label.textContent(), '100%');
+    await options.click();
+    await preference.press('Space');
+    assert.equal(await preference.isChecked(), true);
+    await page.keyboard.press('Escape');
+    await saved(page);
+    await page.reload();
+    await options.click();
+    assert.equal(await preference.isChecked(), true);
+    await page.keyboard.press('Escape');
     const before = await card(page).boundingBox();
     await page.mouse.move(point.clientX, point.clientY);
     await page.mouse.wheel(0, -120);
@@ -300,9 +335,20 @@ try {
     await wheel(canvas, { deltaY: 100 }, 12); assert.equal(await label.textContent(), '20%');
     await wheel(canvas, { deltaY: -100 }, 24); assert.equal(await label.textContent(), '200%');
     await reset.click();
+    await options.click();
+    await preference.uncheck();
+    await page.keyboard.press('Escape');
+    await saved(page);
+    await page.reload();
+    await options.click();
+    assert.equal(await preference.isChecked(), false);
+    await page.keyboard.press('Escape');
     await page.locator('[data-action="view-list"]').click();
     assert.equal(await wheel(content, { deltaY: 120 }), true, 'List view keeps ordinary native scrolling');
     await page.setViewportSize({ width: 360, height: 600 });
+    await options.click();
+    assert.equal(await preference.count(), 0);
+    await page.keyboard.press('Escape');
     await wheel(content, { ctrlKey: true, deltaY: 120 });
     assert.ok(await canvas.evaluate(node => node.scrollTop > 0));
     assert.equal(await label.textContent(), '100%');

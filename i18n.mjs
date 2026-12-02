@@ -154,6 +154,9 @@ const portuguese = {
   'Freeform': 'Livre',
   'List': 'Lista',
   'Board options': 'Opções do quadro',
+  'Zoom with the scroll wheel': 'Zoom com a roda do mouse',
+  'Hold Ctrl or ⌘ to zoom in Freeform.': 'Na visualização livre, segure Ctrl ou ⌘ para ajustar o zoom.',
+  'Hold Ctrl or ⌘ to scroll vertically in Freeform.': 'Na visualização livre, segure Ctrl ou ⌘ para rolar na vertical.',
   'Calculator workspace': 'Área das calculadoras',
   'Every idea starts somewhere.': 'Toda ideia tem um começo.',
   'Your first calculator': 'Sua primeira calculadora',
@@ -187,7 +190,7 @@ const portuguese = {
   'Open navigation': 'Abrir navegação',
   'Collapse sidebar': 'Recolher barra lateral',
   'Expand sidebar': 'Expandir barra lateral',
-  'Appearance changed for this visit. This browser could not save the preference.': 'Preferência alterada para esta visita. O navegador não conseguiu salvá-la.',
+  'Preference changed for this visit. This browser could not save it.': 'Preferência alterada para esta visita. O navegador não conseguiu salvá-la.',
   'All changes saved': 'Tudo salvo',
   'Not saved · export a backup': 'Não salvo · exporte uma cópia',
   'Saving…': 'Salvando…',
@@ -371,7 +374,7 @@ function saveHelp() {
     `<li data-phase="${phase}">${icon(symbol)}<div><strong>${t(label)}</strong> ${t(message)}</div></li>`).join('')}</ul>`;
 }
 
-export function helpContent(expandLines = true) {
+export function helpContent(expandLines = true, zoomWithWheel = false) {
   // Each pair shares the same markup and topic order in both languages.
   const text = (en, pt) => language === 'pt-BR' ? pt : en;
   const paragraph = (en, pt) => `<p>${text(en, pt)}</p>`;
@@ -380,6 +383,8 @@ export function helpContent(expandLines = true) {
       <summary><h3>${icon(symbol)}<span>${title}</span>${icon('chevron-down', 'topic-chevron')}</h3></summary>
       <div class="topic-body">${body}</div>
     </details>`;
+  const wheel = text('Mouse wheel', 'Roda do mouse');
+  const ctrlWheel = text('Ctrl + wheel', 'Ctrl + roda do mouse');
   const shortcuts = [
     [t('New calculator'), 'N'],
     [text('Next line', 'Próxima linha'), 'Enter'],
@@ -387,8 +392,8 @@ export function helpContent(expandLines = true) {
     [text('Select / pan', 'Selecionar / deslocar'), 'V / H'],
     [text('Pan while dragging', 'Deslocar ao arrastar'), text('Hold Space', 'Segure Espaço')],
     [t('Fit all calculators'), 'F'],
-    [text('Zoom at the pointer', 'Ajustar o zoom no ponto do cursor'), text('Mouse wheel', 'Roda do mouse')],
-    [text('Scroll vertically', 'Rolar na vertical'), text('Ctrl + wheel', 'Ctrl + roda do mouse')],
+    [text('Zoom at the pointer', 'Ajustar o zoom no ponto do cursor'), zoomWithWheel ? wheel : ctrlWheel],
+    [text('Scroll vertically', 'Rolar na vertical'), zoomWithWheel ? ctrlWheel : wheel],
     [text('Scroll horizontally', 'Rolar na horizontal'), text('Shift + wheel', 'Shift + roda do mouse')],
     [t('Undo'), 'Ctrl + Z'],
     [text('Redo', 'Refazer'), 'Ctrl + Shift + Z'],
@@ -435,8 +440,10 @@ export function helpContent(expandLines = true) {
         '<strong>Colunas.</strong> Arraste a divisória entre Expressão e Anotação. Ela reserva espaço para o título Expressão e para a entrada mais longa que couber. Expressões e anotações longas ocupam mais de uma linha. Clique duas vezes na divisória para restaurar a largura padrão.')}
       ${paragraph('Focus a card handle or column divider and use the arrow keys for small adjustments. Hold Shift for larger steps.',
         'Selecione uma alça da calculadora ou a divisória das colunas com Tab e use as setas para fazer pequenos ajustes. Mantenha Shift pressionada para ajustes maiores.')}
-      ${paragraph('In Freeform, the wheel zooms in or out at the pointer in 10% steps. Hold Ctrl (or ⌘) to scroll vertically, including inside a short card. Hold Shift to scroll horizontally. The <strong>100%</strong> reset button is in the centered toolbar. List view and small screens use ordinary scrolling.',
-        'Na visualização livre, a roda do mouse ajusta o zoom de 10 em 10 pontos percentuais a partir da posição do cursor. Segure Ctrl (ou ⌘) para rolar na vertical, inclusive dentro de uma calculadora de altura reduzida. Segure Shift para rolar na horizontal. O botão <strong>100%</strong> na barra central restaura o zoom. Na visualização em lista e em telas pequenas, a rolagem funciona normalmente.')}
+      ${paragraph('In desktop Freeform, the wheel scrolls vertically by default. Hold Ctrl (or ⌘) to zoom at the pointer in 10% steps. To swap these controls, open <strong>Board options</strong> (⋯) and check <strong>Zoom with the scroll wheel</strong>. Margin remembers this choice for all boards in this browser.',
+        'Na visualização livre do computador, a roda do mouse rola o quadro na vertical por padrão. Segure Ctrl (ou ⌘) para ajustar o zoom de 10 em 10 pontos percentuais no ponto do cursor. Para inverter esses controles, abra <strong>Opções do quadro</strong> (⋯) e marque <strong>Zoom com a roda do mouse</strong>. O Margin guarda essa preferência para todos os quadros neste navegador.')}
+      ${paragraph('Vertical scrolling moves through a short card first, then the board. Hold Shift to scroll horizontally. The <strong>100%</strong> button in the centered toolbar resets the zoom. List view and small screens use ordinary scrolling.',
+        'A rolagem vertical percorre primeiro o conteúdo de uma calculadora de altura reduzida e depois o quadro. Segure Shift para rolar na horizontal. O botão <strong>100%</strong> na barra central restaura o zoom. Na visualização em lista e em telas pequenas, a rolagem funciona normalmente.')}
     `)}
     ${topic(t('Currency conversion'), 'exchange', `
       ${paragraph('The currency menu sets the unit shown beside the total. To convert between reais and US dollars, click <strong>Convert</strong> beside that menu. Choose <strong>R$ → US$</strong> or <strong>US$ → R$</strong>, then click <strong>Convert</strong> below the total.',

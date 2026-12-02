@@ -307,6 +307,20 @@ try {
     const initial = await stored(page);
     const expandedHeight = (await canvas.boundingBox()).height;
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    const smallButtons = await page.locator('#main button:not(.column-resizer):visible').evaluateAll(buttons =>
+      buttons.filter(button => {
+        const rect = button.getBoundingClientRect();
+        return rect.width < 44 || rect.height < 44;
+      }).map(button => button.dataset.action));
+    assert.deepEqual(smallButtons, [], 'Mobile buttons should be at least 44 pixels wide and tall');
+    await page.locator('.sidebar-toggle').focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await toggle.evaluate(button => {
+      const style = getComputedStyle(button), box = button.getBoundingClientRect(), header = button.closest('header').getBoundingClientRect();
+      const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      return button.matches(':focus-visible') && style.outlineStyle === 'solid' &&
+        Math.min(box.top - header.top, header.bottom - box.bottom) - ring >= 3;
+    }), 'The mobile board-name focus ring needs clearance inside the header');
     await checkBoardActions(page, { iconOnly: true });
     await page.getByRole('button', { name: /My scratchpad.*Collapse board details/ }).tap();
     assert.equal(await details.isVisible(), false);
