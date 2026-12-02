@@ -573,8 +573,8 @@ body.is-column-resizing,body.is-column-resizing *{cursor:col-resize!important;us
   .topbar-actions{gap:5px}
   .language-button{padding:4px 6px}
   .breadcrumb{font-size:.875rem}
-  .theme-button .theme-dots{grid-template-columns:repeat(2,5px);gap:3px}
-  .theme-button .theme-dots i{width:5px;height:5px}
+  .theme-button .theme-dots{grid-template-columns:repeat(2,auto);gap:2.5px}
+  .theme-button .theme-dots i{width:4.5px;height:4.5px}
   .board-meta{flex-wrap:wrap;gap:4px 8px}
   .calculator{--row-tools-width:var(--touch-target);--divider-width:16px}
   .card-description,.annotation-input,.link-total,.currency-select,.conversion-button{font-size:.875rem}
@@ -584,12 +584,14 @@ body.is-column-resizing,body.is-column-resizing *{cursor:col-resize!important;us
   .row-divider::after{inset-inline:calc(50% - 1px)}
   .calculation-row{padding-block:4px}
   .expression-input,.annotation-input{padding-block:10px}
-  .row-operator{font-size:1.125rem}
+  .row-operator{font-size:1.0625rem}
   .add-line{margin:0;font-size:.875rem}
   .card-total{padding-inline:18px}
   .total-right,.conversion-result{gap:6px}
   .dialog-actions{flex-wrap:wrap}
-  .sidebar-toggle .icon,.topbar .export-button .icon,.board-bar-actions .icon,.card-menu-button .icon,.copy-total .icon,.card-conversion .icon-button .icon{width:18px;height:18px}
+  .sidebar-toggle .icon,.board-bar-actions>button .icon,.card-menu-button .icon{width:17px;height:17px}
+  .export-button .icon,.copy-total .icon{width:15.5px;height:15.5px}
+  .card-conversion .icon-button .icon{width:16px;height:16px}
 }
 @media(max-width:500px){.export-button>span[data-i18n]{display:none}.export-button{width:30px;padding:0}.save-warning{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.topbar-actions{gap:4px}}
 @media screen and (max-width:380px){.card-total,.card-conversion{padding-inline:14px}}
