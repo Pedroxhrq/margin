@@ -386,15 +386,15 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none!i
 @media(max-width:760px){
   .app-shell{grid-template-columns:minmax(0,1fr);min-height:100dvh;height:100dvh}
   .sidebar{position:fixed;left:0;top:0;bottom:0;width:216px;transform:translateX(-100%);transition:transform .2s;box-shadow:10px 0 40px color-mix(in srgb,var(--shadow) 25%,transparent);z-index:50;padding:20px 14px}
-  .sidebar .board-nav,.sidebar .new-board,.sidebar .help-button{min-height:var(--touch-target)}
-  .sidebar .brand{font-size:23px;gap:4px}
+  .sidebar .board-nav,.sidebar .new-board,.sidebar .help-button{min-height:42px}
+  .sidebar .brand{min-height:44px;font-size:23px;gap:4px}
   .sidebar-open .sidebar{transform:translateX(0)}
   .sidebar-open .sidebar-shade{display:block;position:fixed;inset:0;background:color-mix(in srgb,var(--shadow) 53%,transparent);z-index:40;backdrop-filter:blur(3px)}
-  :root{--sidebar-space:0px;--touch-target:44px}
-  .main{--board-control-size:var(--touch-target)}
+  :root{--sidebar-space:0px;--mobile-button-size:37px}
+  .main{--board-control-size:calc((1.875rem + 44px) / 2)}
   .topbar{height:auto;padding:6px 8px;gap:4px}
-  .sidebar-toggle{margin-left:0}
-  .board-details-toggle{margin-left:0}
+  .sidebar-toggle{margin-left:0;min-height:38px}
+  .board-details-toggle{margin-left:0;min-width:var(--mobile-button-size);min-height:40px;padding-inline:3.25px}
   .board-details-toggle:focus-visible{outline-offset:1px}
   .board-nav:focus-visible{outline-offset:0}
   .breadcrumb{flex:1;gap:8px;font-size:12px}
@@ -414,7 +414,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none!i
   .intro-actions{display:none}
   .button{font-size:12px;padding:9px 12px}
   .button-primary kbd{display:none}
-  .board-bar{padding:0 22px 8px}
+  .board-bar{--mobile-button-size:var(--board-control-size);padding:0 22px 8px}
   .button.compact-add-card{display:inline-flex;width:var(--board-control-size);padding:0}
   .compact-add-card>[data-i18n]{display:none}
   .board-meta{gap:7px}
@@ -485,7 +485,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none!i
 .dialog-options{padding:7px;background:var(--mantle);border:1px solid var(--surface1);border-radius:10px}
 :root[data-input-mode='pointer'] .drag-handle:focus-visible,:root[data-input-mode='pointer'] .resize-handle:focus-visible{outline:none}
 :root[data-input-mode='pointer'] .calculator:has(.drag-handle:focus,.resize-handle:focus){border-left-color:color-mix(in srgb,var(--surface1) 78%,transparent);border-right-color:color-mix(in srgb,var(--surface1) 78%,transparent);border-bottom-color:color-mix(in srgb,var(--surface1) 78%,transparent)}
-@media(max-width:760px){.board-intro{padding-top:10px;padding-bottom:6px}.sidebar-close-mobile{display:flex;position:absolute;right:5px;top:20px}.board-meta{gap:7px}.input-format-button{font-size:12px;padding:5px 6px}.sync-notice{padding:8px 14px;font-size:12px}}
+@media(max-width:760px){.board-intro{padding-top:10px;padding-bottom:6px}.sidebar-close-mobile{display:flex;position:absolute;right:8px;top:23px;width:38px;height:38px}.board-meta{gap:7px}.input-format-button{font-size:12px;padding:5px 6px}.sync-notice{padding:8px 14px;font-size:12px}}
 @media print{.sync-notice,.sidebar-close-mobile{display:none!important}.annotation-input{height:auto;overflow:visible}.card-description{overflow:visible}}
 
 /* Readable controls, shared pickers, and a persistent column divider. */
@@ -499,7 +499,7 @@ body{font-size:1rem}
 .dialog label.field-label,.toast,.toast-action{font-size:.875rem}
 .zoom-label{font-size:.875rem;min-width:52px}
 .canvas-controls .icon-button{width:34px;height:34px}
-.column-labels,.calculation-row{grid-template-columns:var(--row-tools-width,28px) minmax(0,var(--expression-fr,.46fr)) var(--divider-width,10px) minmax(0,var(--annotation-fr,.54fr)) var(--row-tools-width,28px);column-gap:4px}
+.column-labels,.calculation-row{grid-template-columns:var(--operator-width,28px) minmax(0,var(--expression-fr,.46fr)) var(--divider-width,10px) minmax(0,var(--annotation-fr,.54fr)) var(--row-tools-width,28px);column-gap:4px}
 .column-labels{align-items:center;position:relative}
 .column-labels>span:nth-child(2){padding-right:2px;white-space:nowrap}
 .column-labels>span:nth-child(4){overflow:hidden;text-overflow:ellipsis}
@@ -569,29 +569,41 @@ body.is-column-resizing,body.is-column-resizing *{cursor:col-resize!important;us
 :root[data-input-mode='pointer'] button:focus-visible{outline:none}
 :root[data-input-mode='pointer'] .calculator:has(.currency-select:focus,.row-operator:focus,.column-resizer:focus,.conversion-button:focus){border-left-color:color-mix(in srgb,var(--surface1) 78%,transparent);border-right-color:color-mix(in srgb,var(--surface1) 78%,transparent);border-bottom-color:color-mix(in srgb,var(--surface1) 78%,transparent)}
 @media screen and (max-width:760px){
-  button:not(.column-resizer),.sidebar .brand{min-width:var(--touch-target);min-height:var(--touch-target)}
+  :where(button:not(.column-resizer)){min-width:var(--mobile-button-size);min-height:var(--mobile-button-size)}
   .topbar-actions{gap:5px}
-  .language-button{padding:4px 6px}
+  .language-button{min-width:40px;padding:4px 6px}
+  .export-button{padding-inline:10px}
   .breadcrumb{font-size:.875rem}
-  .theme-button .theme-dots{grid-template-columns:repeat(2,auto);gap:2.5px}
-  .theme-button .theme-dots i{width:4.5px;height:4.5px}
+  .theme-button .theme-dots{grid-template-columns:repeat(2,5px);gap:3px}
+  .theme-button .theme-dots i{width:5px;height:5px}
   .board-meta{flex-wrap:wrap;gap:4px 8px}
-  .calculator{--row-tools-width:var(--touch-target);--divider-width:16px}
+  .calculator{--operator-width:36px;--row-tools-width:38px;--divider-width:16px}
+  .card-menu-button,.copy-total{min-width:33.5px;min-height:33.5px}
   .card-description,.annotation-input,.link-total,.currency-select,.conversion-button{font-size:.875rem}
   .column-labels{font-size:.75rem}
-  .column-resizer{width:24px;min-height:var(--touch-target);justify-self:center}
+  .column-resizer{width:24px;min-height:44px;justify-self:center}
   .column-resizer::after{inset:8px calc(50% - 2px)}
   .row-divider::after{inset-inline:calc(50% - 1px)}
   .calculation-row{padding-block:4px}
   .expression-input,.annotation-input{padding-block:10px}
-  .row-operator{font-size:1.0625rem}
-  .add-line{margin:0;font-size:.875rem}
+  .row-operator{min-width:var(--operator-width);min-height:36.5px;font-size:1.125rem}
+  .row-options{min-height:var(--row-tools-width)}
+  .add-line{min-height:37.5px;margin:0;font-size:.875rem}
+  .link-total,.conversion-direction{min-height:36.5px}
+  .link-total{padding-inline:9px}
+  .currency-select,.conversion-button{min-height:35.5px}
+  .currency-select{padding-inline:5.5px}
+  .conversion-button{padding-inline:5px}
+  .copy-total{min-height:35px}
+  .card-conversion .icon-button{min-width:34.5px;min-height:34.5px}
   .card-total{padding-inline:18px}
   .total-right,.conversion-result{gap:6px}
+  .menu-option{min-height:41.5px}
+  .dialog-top .icon-button{min-width:37.5px;min-height:37.5px}
+  .dialog-actions .button,.empty-board .button{min-height:41px}
   .dialog-actions{flex-wrap:wrap}
-  .sidebar-toggle .icon,.board-bar-actions>button .icon,.card-menu-button .icon{width:17px;height:17px}
-  .export-button .icon,.copy-total .icon{width:15.5px;height:15.5px}
-  .card-conversion .icon-button .icon{width:16px;height:16px}
+  .toast-action{min-height:31px}
+  .sidebar-toggle .icon,.topbar .export-button .icon,.board-bar-actions .icon,.card-menu-button .icon,.copy-total .icon,.card-conversion .icon-button .icon{width:18px;height:18px}
 }
 @media(max-width:500px){.export-button>span[data-i18n]{display:none}.export-button{width:30px;padding:0}.save-warning{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.topbar-actions{gap:4px}}
 @media screen and (max-width:380px){.card-total,.card-conversion{padding-inline:14px}}

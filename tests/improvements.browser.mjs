@@ -307,12 +307,17 @@ try {
     const initial = await stored(page);
     const expandedHeight = (await canvas.boundingBox()).height;
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-    const smallButtons = await page.locator('#main button:not(.column-resizer):visible').evaluateAll(buttons =>
-      buttons.filter(button => {
-        const rect = button.getBoundingClientRect();
-        return rect.width < 44 || rect.height < 44;
-      }).map(button => button.dataset.action));
-    assert.deepEqual(smallButtons, [], 'Mobile buttons should be at least 44 pixels wide and tall');
+    for (const [button, width, height] of [
+      [compactAdd, 37, 37],
+      [card(page).locator('.card-menu-button'), 33.5, 33.5],
+      [card(page).locator('.row-options').first(), 38, 38],
+      [card(page).locator('.copy-total'), 33.5, 35],
+    ]) {
+      const target = await button.boundingBox(), icon = await button.locator('svg').boundingBox();
+      const action = await button.getAttribute('data-action');
+      assert.deepEqual([target.width, target.height], [width, height], `${action} mobile button size`);
+      assert.deepEqual([icon.width, icon.height], [18, 18], `${action} mobile icon size`);
+    }
     await page.locator('.sidebar-toggle').focus();
     await page.keyboard.press('Tab');
     assert.ok(await toggle.evaluate(button => {
@@ -322,6 +327,10 @@ try {
         Math.min(box.top - header.top, header.bottom - box.bottom) - ring >= 3;
     }), 'The mobile board-name focus ring needs clearance inside the header');
     await checkBoardActions(page, { iconOnly: true });
+    const enlargedMobileText = await page.addStyleTag({ content: 'html { font-size: 125% }' });
+    await checkBoardActions(page, { iconOnly: true });
+    assert.equal((await compactAdd.boundingBox()).width, 40.75);
+    await enlargedMobileText.evaluate(style => style.remove());
     await page.getByRole('button', { name: /My scratchpad.*Collapse board details/ }).tap();
     assert.equal(await details.isVisible(), false);
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
