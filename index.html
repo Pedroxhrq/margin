@@ -71,16 +71,19 @@
         <section id="canvas" class="canvas" aria-label="Calculator workspace" data-i18n-label="Calculator workspace">
           <div class="board-world" id="board-world"></div>
           <div class="empty-board" id="empty-board" hidden><span class="empty-symbol" aria-hidden="true">∑</span><h2 data-i18n="Every idea starts somewhere.">Every idea starts somewhere.</h2><p data-i18n-html="empty.description">A budget, a big plan, a back-of-the-envelope thought.<br />Give it a little space of its own.</p><button class="button button-primary" data-action="add-card"><span data-icon="plus"></span> <span data-i18n="Your first calculator">Your first calculator</span></button></div>
-          <div class="canvas-controls" role="toolbar" aria-label="Canvas controls" data-i18n-label="Canvas controls">
-            <button class="icon-button selected" data-action="tool-select" title="Select and move cards (V)" data-i18n-title="Select and move cards (V)" aria-label="Select tool" data-i18n-label="Select tool" aria-pressed="true"><span data-icon="cursor"></span></button>
-            <button class="icon-button" data-action="tool-hand" title="Pan canvas (H or hold Space)" data-i18n-title="Pan canvas (H or hold Space)" aria-label="Pan tool" data-i18n-label="Pan tool" aria-pressed="false"><span data-icon="hand"></span></button>
-            <span class="toolbar-divider"></span>
-            <button class="icon-button" data-action="zoom-out" title="Zoom out" data-i18n-title="Zoom out" aria-label="Zoom out" data-i18n-label="Zoom out"><span data-icon="minus"></span></button>
-            <button class="zoom-label" data-action="zoom-level" title="Reset to 100%" data-i18n-title="Reset to 100%">100%</button>
-            <button class="icon-button" data-action="zoom-in" title="Zoom in" data-i18n-title="Zoom in" aria-label="Zoom in" data-i18n-label="Zoom in"><span data-icon="plus"></span></button>
-            <span class="toolbar-divider"></span>
-            <button class="zoom-reset" data-action="zoom-reset" title="Reset zoom to 100%" data-i18n-title="Reset zoom to 100%" aria-label="Reset zoom to 100%" data-i18n-label="Reset zoom to 100%"><span data-icon="reset"></span>100%</button>
-            <button class="icon-button" data-action="fit" title="Fit all calculators (F)" data-i18n-title="Fit all calculators (F)" aria-label="Fit all calculators" data-i18n-label="Fit all calculators"><span data-icon="fit"></span></button>
+          <div class="canvas-bottom">
+            <div class="canvas-controls" role="toolbar" aria-label="Canvas controls" data-i18n-label="Canvas controls">
+              <button class="icon-button selected" data-action="tool-select" title="Select and move cards (V)" data-i18n-title="Select and move cards (V)" aria-label="Select tool" data-i18n-label="Select tool" aria-pressed="true"><span data-icon="cursor"></span></button>
+              <button class="icon-button" data-action="tool-hand" title="Pan canvas (H or hold Space)" data-i18n-title="Pan canvas (H or hold Space)" aria-label="Pan tool" data-i18n-label="Pan tool" aria-pressed="false"><span data-icon="hand"></span></button>
+              <span class="toolbar-divider"></span>
+              <button class="icon-button" data-action="zoom-out" title="Zoom out" data-i18n-title="Zoom out" aria-label="Zoom out" data-i18n-label="Zoom out"><span data-icon="minus"></span></button>
+              <button class="zoom-label" data-action="zoom-level" title="Reset to 100%" data-i18n-title="Reset to 100%">100%</button>
+              <button class="icon-button" data-action="zoom-in" title="Zoom in" data-i18n-title="Zoom in" aria-label="Zoom in" data-i18n-label="Zoom in"><span data-icon="plus"></span></button>
+              <span class="toolbar-divider"></span>
+              <button class="zoom-reset" data-action="zoom-reset" title="Reset zoom to 100%" data-i18n-title="Reset zoom to 100%" aria-label="Reset zoom to 100%" data-i18n-label="Reset zoom to 100%"><span data-icon="reset"></span>100%</button>
+              <button class="icon-button" data-action="fit" title="Fit all calculators (F)" data-i18n-title="Fit all calculators (F)" aria-label="Fit all calculators" data-i18n-label="Fit all calculators"><span data-icon="fit"></span></button>
+            </div>
+            <div class="toast" id="copy-toast" role="status" hidden></div>
           </div>
         </section>
       </main>

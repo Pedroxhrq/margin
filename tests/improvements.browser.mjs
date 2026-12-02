@@ -95,6 +95,7 @@ try {
     await selectFormat(page, 'en-US');
     assert.equal(await card(page).locator('.expression-input').inputValue(), '1.5 +');
     assert.match(await page.locator('#toast').textContent(), /Formato.*alterado/);
+    assert.equal(await page.locator('#copy-toast').isVisible(), false);
     await page.locator('#board-title').fill('');
     assert.equal(await page.locator('#breadcrumb-title').textContent(), 'Quadro sem título');
     await context.close();
@@ -108,8 +109,28 @@ try {
     const { context, page } = await open(workspace);
     const copy = card(page).locator('.copy-total');
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async number => { window.copied = number; } } }));
-    await copy.click();
+    const notice = page.locator('#copy-toast');
+    const height = 900;
+    for (const width of [760, 761, 1440]) {
+      await page.setViewportSize({ width, height });
+      await copy.click();
+      await notice.waitFor();
+      const [messageBox, toolbarBox] = await Promise.all([notice.boundingBox(), page.locator('.canvas-controls').boundingBox()]);
+      const bottomGap = height - messageBox.y - messageBox.height;
+      assert.ok(bottomGap >= 8 && bottomGap <= 32, 'Copy feedback must sit at the bottom of the screen');
+      if (width === 760) {
+        assert.ok(Math.abs(messageBox.x + messageBox.width / 2 - width / 2) <= 1, 'Mobile copy feedback must be centered');
+      } else {
+        const rightGap = width - messageBox.x - messageBox.width;
+        assert.ok(rightGap >= 8 && rightGap <= 32, 'Desktop copy feedback must sit at the right edge');
+        if (width === 761) assert.ok(messageBox.y > toolbarBox.y + toolbarBox.height, 'Use a separate row when the amount would cover the controls');
+        else assert.ok(messageBox.x > toolbarBox.x + toolbarBox.width, 'Use the space beside the controls on a wide desktop');
+      }
+    }
     assert.equal(await page.evaluate(() => window.copied), '1,234');
+    assert.equal(await notice.textContent(), '1,234 copied.');
+    await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
+    assert.equal(await page.locator('.zoom-label').textContent(), '110%');
     const destination = page.locator('.calculator').nth(1);
     await destination.locator('.expression-input').fill(await page.evaluate(() => window.copied));
     assert.equal(await destination.locator('.total-value').textContent(), '1,234');

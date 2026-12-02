@@ -151,21 +151,31 @@ function saveSoon() { renderCards.invalidate(selectedId); store.schedule(); }
 
 function renderToast() {
   if (!currentToast) return;
-  const { message, actionLabel, values } = currentToast;
-  $('#toast').innerHTML = `${icon('check')}<span>${h(message, values)}</span>${actionLabel ? `<button class="toast-action" data-action="toast-action">${h(actionLabel)}</button>` : ''}`;
+  const { region, message, actionLabel, values } = currentToast;
+  region.innerHTML = `${icon('check')}<span>${h(message, values)}</span>${actionLabel ? `<button class="toast-action" data-action="toast-action">${h(actionLabel)}</button>` : ''}`;
 }
 function hideToast() {
   clearTimeout(toastTimer);
-  $('#toast').hidden = true;
+  if (currentToast) currentToast.region.hidden = true;
   currentToast = null;
 }
-function toast(message, { actionLabel, action, duration = 4200, values } = {}) {
-  clearTimeout(toastTimer);
-  currentToast = { message, actionLabel, action, values };
+function toast(message, { actionLabel, action, duration = 4200, values, region = $('#toast') } = {}) {
+  hideToast();
+  currentToast = { region, message, actionLabel, action, values };
   renderToast();
-  $('#toast').hidden = false;
+  region.hidden = false;
   toastTimer = setTimeout(hideToast, duration);
 }
+
+const copyToast = $('#copy-toast');
+const canvasControls = $('.canvas-controls');
+const copyLayout = new ResizeObserver(() => {
+  const notice = copyToast.getBoundingClientRect();
+  const controls = canvasControls.getBoundingClientRect();
+  copyToast.classList.toggle('below-controls', notice.width > 0 && controls.width > 0 && notice.left < controls.right + 8);
+});
+for (const element of [canvas, canvasControls, copyToast]) copyLayout.observe(element);
+
 function announce(message) { $('#announcer').textContent = ''; requestAnimationFrame(() => { $('#announcer').textContent = t(message); }); }
 
 function renderSidebar() {
@@ -808,7 +818,7 @@ async function copyNumber(total, currency) {
       field.remove();
       if (!copied) throw new Error('Clipboard unavailable');
     }
-    toast('{total} copied.', { values: { total: formatNumber(total, currency) } });
+    toast('{total} copied.', { region: copyToast, values: { total: formatNumber(total, currency) } });
   } catch {
     dialog.innerHTML = `${dialogHeader('Your total, ready to copy.')}<p>${h('Select this number and copy it with Ctrl+C or ⌘C.')}</p><input class="text-field" readonly aria-label="${h('Total to copy')}" value="${value}" />`;
     dialog.showModal();

@@ -81,6 +81,7 @@ try {
     assert.equal(await c(page).locator('.converted-value').textContent(), '$200.00');
     await c(page).locator('[data-action="copy-converted"]').click();
     assert.equal(await page.evaluate(() => window.copiedNumber), '200');
+    assert.equal(await page.locator('#copy-toast').textContent(), '$200.00 copied.');
     await c(page).locator('.expression-input').fill('1 / 0');
     assert.equal(await c(page).locator('.converted-value').textContent(), 'Check a line');
     assert.equal(await c(page).locator('[data-action="copy-converted"]').isDisabled(), true);
@@ -231,6 +232,15 @@ try {
     await checkLayout(total, true); await checkLayout(converted, true);
     await card.locator('.copy-total').click();
     assert.equal(await page.evaluate(() => window.copiedNumber), '1e+50');
+    const notice = page.locator('#copy-toast');
+    await notice.waitFor();
+    assert.match(await notice.textContent(), /copiado\.$/);
+    assert.ok(await notice.evaluate(node => {
+      const box = node.getBoundingClientRect();
+      const bottomGap = innerHeight - box.bottom;
+      return Math.abs(box.left + box.width / 2 - innerWidth / 2) <= 1 && bottomGap >= 8 && bottomGap <= 32 &&
+        box.top >= 0 && box.left >= 0 && box.right <= innerWidth && node.scrollWidth <= node.clientWidth + 1;
+    }), 'The full copied amount must fit at the bottom center of a narrow screen');
     await context.close();
   });
 
