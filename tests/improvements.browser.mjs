@@ -3,6 +3,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { performance } from 'node:perf_hooks';
 import * as playwright from 'playwright';
 import { initialWorkspace, newBoard, newCard, newRow, STORAGE_KEY } from '../model.mjs';
+import { pasteText } from './controls.mjs';
 
 const engine = process.env.MARGIN_BROWSER || 'chromium';
 const url = process.env.MARGIN_TEST_URL || 'http://127.0.0.1:4173/';
@@ -110,39 +111,81 @@ try {
     const copy = card(page).locator('.copy-total');
     await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async number => { window.copied = number; } } }));
     const notice = page.locator('#copy-toast');
-    const height = 900;
-    for (const width of [760, 761, 1440]) {
-      await page.setViewportSize({ width, height });
+    const toolbar = page.locator('.canvas-controls');
+    const centerX = box => box.x + box.width / 2;
+    async function checkCopyPlacement(controlsVisible) {
+      const controls = await toolbar.boundingBox();
+      assert.equal(Boolean(controls), controlsVisible);
       await copy.click();
       await notice.waitFor();
-      const [messageBox, toolbarBox] = await Promise.all([notice.boundingBox(), page.locator('.canvas-controls').boundingBox()]);
-      const bottomGap = height - messageBox.y - messageBox.height;
-      assert.ok(bottomGap >= 8 && bottomGap <= 32, 'Copy feedback must sit at the bottom of the screen');
-      if (width === 760) {
-        assert.ok(Math.abs(messageBox.x + messageBox.width / 2 - width / 2) <= 1, 'Mobile copy feedback must be centered');
+      const message = await notice.boundingBox();
+      if (controls) {
+        assert.deepEqual(await toolbar.boundingBox(), controls, 'Copying must leave the toolbar in place');
+        const gap = controls.y - (message.y + message.height);
+        assert.ok(gap >= 4 && gap <= 16, 'Copy feedback must sit directly above the toolbar');
+        assert.ok(Math.abs(centerX(message) - centerX(controls)) <= 1, 'Copy feedback must be centered on the toolbar');
       } else {
-        const rightGap = width - messageBox.x - messageBox.width;
-        assert.ok(rightGap >= 8 && rightGap <= 32, 'Desktop copy feedback must sit at the right edge');
-        if (width === 761) assert.ok(messageBox.y > toolbarBox.y + toolbarBox.height, 'Use a separate row when the amount would cover the controls');
-        else assert.ok(messageBox.x > toolbarBox.x + toolbarBox.width, 'Use the space beside the controls on a wide desktop');
+        const { width, height } = page.viewportSize();
+        const gap = height - (message.y + message.height);
+        assert.ok(gap >= 8 && gap <= 32, 'Copy feedback must sit near the bottom when the toolbar is hidden');
+        assert.ok(Math.abs(centerX(message) - width / 2) <= 1, 'Copy feedback must be centered on the screen when the toolbar is hidden');
       }
     }
-    assert.equal(await page.evaluate(() => window.copied), '1,234');
+    for (const width of [1440, 761, 760, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await checkCopyPlacement(width > 760);
+    }
+    await page.setViewportSize({ width: 1440, height: 720 });
+    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+    await checkCopyPlacement(true);
+    await page.getByRole('button', { name: 'Expand sidebar' }).click();
+    await page.locator('[data-action="view-list"]').click();
+    await checkCopyPlacement(false);
+    await page.locator('[data-action="view-canvas"]').click();
+    assert.equal(await page.evaluate(() => window.copied), '1,2340');
     assert.equal(await notice.textContent(), '1,234 copied.');
     await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
     assert.equal(await page.locator('.zoom-label').textContent(), '110%');
     const destination = page.locator('.calculator').nth(1);
-    await destination.locator('.expression-input').fill(await page.evaluate(() => window.copied));
+    await pasteText(destination.locator('.expression-input'), await page.evaluate(() => window.copied));
+    assert.equal(await destination.locator('.expression-input').inputValue(), '1,2340');
     assert.equal(await destination.locator('.total-value').textContent(), '1,234');
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
       document.execCommand = () => { window.legacyCopy = document.activeElement.value; return true; };
     });
     await copy.click();
-    assert.equal(await page.evaluate(() => window.legacyCopy), '1,234');
+    assert.equal(await page.evaluate(() => window.legacyCopy), '1,2340');
     await page.evaluate(() => { document.execCommand = () => false; });
     await copy.click();
-    assert.equal(await page.getByLabel('Total to copy').inputValue(), '1,234');
+    assert.equal(await page.getByLabel('Total to copy').inputValue(), '1,2340');
+    await context.close();
+  });
+
+  await check('copied decimals retain their value across boards with opposite separators', async () => {
+    const boards = [newBoard('Period'), newBoard('Comma', '', 'pt-BR')];
+    boards[0].cards = [newCard({ rows: [newRow('=', '1.234')] })];
+    boards[1].cards = [newCard({ rows: [newRow('=', '0')] })];
+    const { context, page } = await open({ version: 1, activeBoardId: boards[0].id, boards });
+    const input = card(page).locator('.expression-input');
+    if (engine === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    else await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async value => { window.copied = value; } } }));
+    for (const [destination, displayed, pasted, sum] of [[1, '1.234', '1,2340', '9,234'], [0, '1,234', '1.2340', '9.234']]) {
+      await card(page).locator('.copy-total').click();
+      await page.waitForFunction(value => document.querySelector('#copy-toast').textContent === value + ' copied.', displayed);
+      const clipboard = await page.evaluate(native => native ? navigator.clipboard.readText() : window.copied, engine === 'chromium');
+      assert.equal(clipboard, displayed + '0');
+      await page.locator('.board-nav').nth(destination).click();
+      await input.fill('8 + 0');
+      await input.evaluate(node => node.setSelectionRange(4, 5));
+      if (engine === 'chromium') await input.press('Control+v');
+      else await pasteText(input, clipboard);
+      assert.equal(await input.inputValue(), `8 + ${pasted}`);
+      assert.equal(await card(page).locator('.total-value').textContent(), sum);
+      await input.press('Control+z');
+      assert.equal(await input.inputValue(), '8 + 0');
+      await input.fill(pasted);
+    }
     await context.close();
   });
 
@@ -218,6 +261,38 @@ try {
     for (const tab of [page, second]) assert.equal(await tab.locator('#sync-notice').isVisible(), false);
     assert.equal(await page.locator('#board-title').inputValue(), 'My scratchpad');
     assert.equal(await second.locator('#board-title').inputValue(), 'Travel');
+    await context.close();
+  });
+
+  await check('an independent tab save preserves local undo and redo without reverting its board', async () => {
+    const boards = [newBoard('Budget'), newBoard('Trip')];
+    boards[0].cards = [newCard({ rows: [newRow('=', '10')] })];
+    const { context, page } = await open({ version: 1, activeBoardId: boards[0].id, boards });
+    const second = await context.newPage(); await second.goto(url);
+    await second.locator('.board-nav').nth(1).click();
+    const input = card(page).locator('.expression-input');
+    await input.fill('25');
+    await waitSaved(page);
+    async function renameTrip(name) {
+      await second.locator('#board-title').fill(name);
+      await page.waitForFunction(expected => document.querySelectorAll('.board-nav-name')[1].textContent === expected, name);
+    }
+    await renameTrip('Trip in April');
+    await input.press('End'); await input.pressSequentially('0');
+    await input.press('Escape');
+    await page.keyboard.press('Control+z');
+    assert.equal(await input.inputValue(), '10');
+    await waitSaved(page);
+    assert.equal((await stored(page)).boards[1].title, 'Trip in April');
+    await renameTrip('Trip in May');
+    await page.keyboard.press('Control+y');
+    assert.equal(await input.inputValue(), '250');
+    await waitSaved(page);
+    const result = await stored(page);
+    assert.equal(result.boards[0].cards[0].rows[0].expression, '250');
+    assert.equal(result.boards[1].title, 'Trip in May');
+    assert.equal(await second.locator('#board-title').inputValue(), 'Trip in May');
+    assert.equal(await page.locator('#sync-notice').isVisible(), false);
     await context.close();
   });
 

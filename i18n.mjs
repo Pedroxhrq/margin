@@ -13,7 +13,6 @@ const portuguese = {
   'page.description': 'Um espaço para fazer as contas. Organize calculadoras com anotações, explore cenários e dê contexto a cada número.',
   'Options for line {number}': 'Opções da linha {number}',
   'Line options': 'Opções da linha',
-  'Line options · drag to reorder': 'Opções da linha · arraste para reordenar',
   'Exclude from total': 'Desconsiderar no total',
   'Include in total': 'Incluir no total',
   'Excluded from total': 'Linha desconsiderada no total',
@@ -51,6 +50,7 @@ const portuguese = {
   'Plain number': 'Número sem moeda',
   'US dollar': 'Dólar americano',
   'Brazilian real': 'Real brasileiro',
+  'Chinese yuan': 'Yuan chinês',
   'Euro': 'Euro',
   'Pound sterling': 'Libra esterlina',
   'Japanese yen': 'Iene japonês',
@@ -65,9 +65,12 @@ const portuguese = {
   'Choose a calculator from the @ suggestions.': 'Digite @ e escolha uma das calculadoras sugeridas.',
   'Linked calculator is missing.': 'A calculadora vinculada não foi encontrada.',
   'Linked calculator has an error.': 'A calculadora vinculada contém um erro.',
+  'Review the number separators, then edit the expression or use it as written.': 'Confira os separadores numéricos. Edite a expressão ou confirme que quer usá-la como está.',
+  'Use as written': 'Usar como está',
+  'Number format changed. Numbers already in the new format were kept as typed.': 'Formato alterado. Os números que já estavam no novo formato foram mantidos como você os digitou.',
   'Number format changed. Unrecognized numbers were kept as typed; review the highlighted lines.': 'Formato alterado. Os números não reconhecidos foram mantidos como você os digitou. Revise as linhas destacadas.',
   'Convert currency': 'Converter moeda',
-  'Convert currency · R$ / US$': 'Converter moeda · R$ / US$',
+  'Convert currency · BRL / USD / CNY': 'Converter moeda · BRL / USD / CNY',
   'Currency conversion': 'Conversão de moedas',
   'Refresh exchange rate': 'Atualizar cotação',
   'Remove conversion': 'Remover conversão',
@@ -83,8 +86,6 @@ const portuguese = {
   'Saved rate · awaiting a fresh check.': 'Cotação salva · aguardando uma nova consulta.',
   'Latest available quote; no quote for today yet.': 'Esta é a última cotação disponível. Ainda não há cotação de hoje.',
   'Choose the currency of your total. The converted amount appears below it.': 'Escolha a moeda do seu total. O valor convertido aparece logo abaixo.',
-  'Total in Brazilian reais': 'Total em reais brasileiros',
-  'Total in US dollars': 'Total em dólares americanos',
   'Uses the latest available market midpoint. Fees and taxes are not included.': 'Usa a média entre as cotações de compra e venda mais recentes, sem tarifas nem impostos.',
   'Numbers: {example}': 'Entrada: {example}',
   'Number input format': 'Formato de entrada dos números',
@@ -409,8 +410,8 @@ export function helpContent(expandLines = true, zoomWithWheel = false) {
       <div class="help-example"><strong>+</strong><code>3 × 95</code><span>${text('Three nights at a hotel', 'Três diárias de hotel')}</span></div>
       ${paragraph('This line adds 285 to the total. Use <code>=</code> to set a new starting value. Press <kbd>Enter</kbd> to move to the next line or create one at the end.',
         'Essa linha soma 285 ao total. Use <code>=</code> para definir um novo valor inicial. Pressione <kbd>Enter</kbd> para ir à próxima linha ou criar uma no fim da lista.')}
-      ${paragraph('At the bottom of a line’s <strong>⋯</strong> menu, choose <strong>Top</strong> or <strong>Bottom</strong> to move it to the first or last position. <strong>Up</strong> and <strong>Down</strong> move it one place. You can also drag ⋯ to the insertion mark, or focus ⋯ and press the Up or Down arrow.',
-        'No fim do menu <strong>⋯</strong> da linha, escolha <strong>Início</strong> ou <strong>Fim</strong> para levá-la à primeira ou à última posição. <strong>Subir</strong> e <strong>Descer</strong> movem a linha uma posição. Você também pode arrastar o botão ⋯ até a marca de inserção ou selecioná-lo com Tab e usar as setas para cima e para baixo.')}
+      ${paragraph('At the bottom of a line’s <strong>⋯</strong> menu, choose <strong>Top</strong> or <strong>Bottom</strong> to move it to the first or last position. <strong>Up</strong> and <strong>Down</strong> move it one place.',
+        'No fim do menu <strong>⋯</strong> da linha, escolha <strong>Início</strong> ou <strong>Fim</strong> para levá-la à primeira ou à última posição. <strong>Subir</strong> e <strong>Descer</strong> movem a linha uma posição.')}
       ${paragraph('The same menu lets you delete the line or choose <strong>Exclude from total</strong>. An excluded line is crossed out and stays editable. Choose <strong>Include in total</strong> to use it again.',
         'Nesse mesmo menu, você pode excluir a linha ou escolher <strong>Desconsiderar no total</strong>. A linha fica riscada e continua editável. Escolha <strong>Incluir no total</strong> para voltar a usá-la.')}
     `, expandLines)}
@@ -419,16 +420,16 @@ export function helpContent(expandLines = true, zoomWithWheel = false) {
         'As expressões seguem a ordem usual das operações. Experimente <code>(24 + 6) × 2</code>, <code>2 ^ 3</code> para uma potência ou <code>150 × 20%</code> para uma porcentagem. Você também pode usar <code>*</code> e <code>/</code> para multiplicar e dividir.')}
       ${paragraph('The <strong>Numbers</strong> button sets the separators for this board. Choose period decimals (<code>1,234.50</code>) or comma decimals (<code>1.234,50</code>). Pasting a number into an expression adds the matching thousands separator. An ambiguous number such as <code>1.234</code> follows the board’s setting.',
         'O botão <strong>Entrada</strong> define os separadores do quadro. Use ponto para decimais (<code>1,234.50</code>) ou vírgula (<code>1.234,50</code>). Ao colar um número em uma expressão, o Margin insere o separador de milhares correspondente. Um número ambíguo como <code>1.234</code> segue o formato do quadro.')}
-      ${paragraph('Changing formats converts recognized numbers, even in unfinished expressions. Review any numbers flagged for invalid separators. Changing the interface language preserves existing boards. New boards use the current language’s format.',
-        'Ao trocar o formato, o Margin converte os números reconhecidos, mesmo em expressões incompletas. Revise os números com separadores inválidos. Alterar o idioma da interface preserva os quadros existentes. Novos quadros usam o formato do idioma atual.')}
-      ${paragraph('<strong>Copy total</strong> copies the full numeric precision with the board’s decimal separator. You can paste the result straight into another expression.',
-        '<strong>Copiar total</strong> copia todos os dígitos disponíveis e usa o separador decimal do quadro. Você pode colar o resultado diretamente em outra expressão.')}
+      ${paragraph('Changing formats converts recognized numbers, even in unfinished expressions. If a line needs review, its total and any linked totals wait until you edit the expression or choose <strong>Use as written</strong>. New boards use the current interface language’s format.',
+        'Ao trocar o formato, o Margin converte os números reconhecidos, mesmo em expressões incompletas. Se uma linha precisar de revisão, o total e os totais vinculados aguardam até você editar a expressão ou escolher <strong>Usar como está</strong>. Quadros novos usam o formato do idioma atual da interface.')}
+      ${paragraph('<strong>Copy total</strong> keeps full precision. A decimal such as <code>1.234</code> copies as <code>1.2340</code> so it keeps its value when pasted into a board with comma decimals.',
+        '<strong>Copiar total</strong> preserva a precisão do cálculo. Ao copiar um número decimal como <code>1,234</code>, você obtém <code>1,2340</code>. Isso mantém o valor ao colar em um quadro que usa ponto como separador decimal.')}
     `)}
     ${topic(text('Linked totals', 'Totais vinculados'), 'link', `
       ${paragraph('Type <code>@</code> in an expression and choose a calculator on this board, or click <strong>Link total</strong>. You can use the link in a formula such as <code>@[Budget] × 20%</code>.',
         'Digite <code>@</code> em uma expressão e escolha uma calculadora do mesmo quadro ou clique em <strong>Vincular total</strong>. Você pode usar o vínculo em uma fórmula como <code>@[Orçamento] × 20%</code>.')}
-      ${paragraph('Each link follows the original numeric total, even if the calculator is renamed or another one has the same title. In the starter board, change the nightly rate in <strong>A weekend away</strong> and watch <strong>After the trip</strong> update.',
-        'Cada vínculo acompanha o total na moeda ou unidade original, mesmo que a calculadora mude de nome ou tenha o mesmo título de outra. No quadro inicial, altere a diária em <strong>Um fim de semana fora</strong> e veja o saldo mudar em <strong>Depois da viagem</strong>.')}
+      ${paragraph('Renaming a calculator updates its name in every linked expression. Calculators with the same title have numbered labels. In the starter board, change the nightly rate in <strong>A weekend away</strong> and watch <strong>After the trip</strong> update.',
+        'Ao renomear uma calculadora, o nome muda em todas as expressões vinculadas. Calculadoras com o mesmo título recebem números para diferenciá-las. No quadro inicial, altere a diária em <strong>Um fim de semana fora</strong> e veja o saldo mudar em <strong>Depois da viagem</strong>.')}
       ${paragraph('A missing source or a circular link shows an error on its line. Undo can restore a deleted source.', 'Se a calculadora de origem for excluída ou se houver uma referência circular, a linha exibirá um erro. Use Desfazer para recuperar uma calculadora excluída.')}
     `)}
     ${topic(text('Moving and resizing', 'Mover e redimensionar'), 'resize', `
@@ -446,8 +447,8 @@ export function helpContent(expandLines = true, zoomWithWheel = false) {
         'A rolagem vertical percorre primeiro o conteúdo de uma calculadora de altura reduzida e depois o quadro. Segure Shift para rolar na horizontal. O botão <strong>100%</strong> na barra central restaura o zoom. Na visualização em lista e em telas pequenas, a rolagem funciona normalmente.')}
     `)}
     ${topic(t('Currency conversion'), 'exchange', `
-      ${paragraph('The currency menu sets the unit shown beside the total. To convert between reais and US dollars, click <strong>Convert</strong> beside that menu. Choose <strong>R$ → US$</strong> or <strong>US$ → R$</strong>, then click <strong>Convert</strong> below the total.',
-        'O menu de moedas define a unidade exibida no total. Para converter entre reais e dólares americanos, clique em <strong>Converter</strong> ao lado desse menu. Escolha <strong>R$ → US$</strong> ou <strong>US$ → R$</strong> e clique em <strong>Converter</strong> abaixo do total.')}
+      ${paragraph('Click <strong>Convert</strong> beside the currency menu to convert between Brazilian reais (R$), US dollars (US$) and Chinese yuan (CN¥). Choose a direction, then click <strong>Convert</strong> below the total to check the rate.',
+        'Clique em <strong>Converter</strong> ao lado do menu de moedas para converter entre reais (R$), dólares americanos (US$) e yuans chineses (CN¥). Escolha a direção da conversão e clique em <strong>Converter</strong> abaixo do total para consultar a cotação.')}
       ${paragraph('Click again after editing the calculation or to check the latest quote. The panel shows the quote date in Brasília time and identifies a cached quote if the service is unavailable.',
         'Clique novamente após alterar o cálculo ou para consultar a cotação mais recente. O painel mostra a data e a hora da cotação no horário de Brasília e avisa quando usa uma cotação salva porque o serviço está indisponível.')}
       ${paragraph('AwesomeAPI supplies the midpoint between the buying and selling rates, excluding fees and taxes. The request contains only the currency pair. Your amounts and notes stay in this browser.',
@@ -458,8 +459,8 @@ export function helpContent(expandLines = true, zoomWithWheel = false) {
       ${saveHelp()}
       ${paragraph('In <strong>Export</strong>, export a JSON backup to keep or transfer your work. <strong>Import a workspace</strong> adds boards. <strong>Restore a backup</strong> replaces the workspace after confirmation. You can undo a restore.',
         'No menu <strong>Exportar</strong>, salve uma cópia de segurança em JSON para guardar ou transferir seu trabalho. <strong>Importar uma área de trabalho</strong> adiciona quadros. <strong>Restaurar uma cópia</strong> substitui a área de trabalho após sua confirmação. Você pode desfazer a restauração.')}
-      ${paragraph('Each tab remembers its open board. Edits to different boards merge automatically. If two tabs change the same board, choose <strong>Review</strong> to compare your options and keep both versions. Recovery copies can help recover pending edits after a reload.',
-        'Cada aba lembra qual quadro estava aberto. Alterações em quadros diferentes são combinadas automaticamente. Se duas abas alterarem o mesmo quadro, escolha <strong>Revisar</strong> para ver as opções e manter as duas versões. Uma cópia de recuperação pode ajudar a recuperar alterações pendentes depois que a página for recarregada.')}
+      ${paragraph('Each tab remembers its open board. Edits to different boards merge automatically, and you can still undo and redo your own edits. If two tabs change the same board at once, choose <strong>Review</strong> to see your options. Recovery copies can help recover pending edits after a reload.',
+        'Cada aba guarda o quadro aberto. Alterações em quadros diferentes são combinadas automaticamente, e você ainda pode desfazer e refazer suas próprias edições. Se duas abas alterarem o mesmo quadro ao mesmo tempo, escolha <strong>Revisar</strong> para ver as opções. Uma cópia de recuperação pode ajudar a recuperar alterações pendentes depois que a página for recarregada.')}
     `)}
     ${topic(text('Keyboard shortcuts', 'Atalhos de teclado'), 'enter', `
       ${paragraph('On a Mac, use ⌘ in place of Ctrl. Letter shortcuts are available when you are outside a text field.', 'No Mac, use ⌘ no lugar de Ctrl. Os atalhos de letras funcionam quando o cursor está fora de um campo de texto.')}

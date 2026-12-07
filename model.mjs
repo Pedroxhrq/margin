@@ -1,8 +1,9 @@
-import { convertExpression } from './math.mjs';
-import { mentionToken, mentions } from './references.mjs';
+import { convertExpression, expressionFits } from './math.mjs';
+import { mentions, mentionToken, refreshReferenceLabels } from './references.mjs';
+import { defaultConversionTarget, ratePair } from './exchange-rates.mjs';
 export const STORAGE_KEY = 'margin.workspace.v1';
 export const COLORS = ['green', 'lavender', 'peach', 'blue', 'pink', 'yellow'];
-export const CURRENCIES = ['number', 'USD', 'EUR', 'GBP', 'BRL', 'JPY'];
+export const CURRENCIES = ['number', 'USD', 'EUR', 'GBP', 'BRL', 'JPY', 'CNY'];
 export const CARD_WIDTH = 354;
 export const DEFAULT_COLUMN_RATIO = .46;
 export const MAX_COLUMN_RATIO = .75;
@@ -16,8 +17,8 @@ export const BASE_CANVAS_SCALE = 0.9;
 export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 2;
 export const uid = () => globalThis.crypto.randomUUID();
-export const newRow = (operator = '+', expression = '', annotation = '') => ({ id: uid(), operator, expression, annotation, references: {}, excluded: false });
-export const newCard = (options = {}) => ({ id: uid(), title: 'Untitled calculation', description: '', color: 'lavender', currency: 'number', conversion: false, columnRatio: DEFAULT_COLUMN_RATIO, x: 0, y: 0, width: CARD_WIDTH, height: null, rows: [newRow('='), newRow()], ...options });
+export const newRow = (operator = '+', expression = '', annotation = '') => ({ id: uid(), operator, expression, annotation, references: {}, excluded: false, needsFormatReview: false });
+export const newCard = (options = {}) => ({ id: uid(), title: 'Untitled calculation', description: '', color: 'lavender', currency: 'number', x: 0, y: 0, conversion: false, conversionTarget: options.conversion ? defaultConversionTarget(options.currency) : null, columnRatio: DEFAULT_COLUMN_RATIO, width: CARD_WIDTH, height: null, rows: [newRow('='), newRow()], ...options });
 export const newBoard = (title = 'Untitled board', description = '', inputLocale = 'en-US') => ({ id: uid(), title, description, inputLocale, view: 'canvas', camera: { x: 28, y: 28, zoom: 1 }, cards: [] });
 
 export function initialWorkspace(translate = (value) => value, inputLocale = 'en-US') {
@@ -73,18 +74,20 @@ export function validateWorkspace(input, { freshIds = false } = {}) {
       camera: { x: coordinate(board.camera?.x, 28), y: coordinate(board.camera?.y, 28), zoom: Number.isFinite(board.camera?.zoom) ? Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, board.camera.zoom)) : 1 },
       cards: board.cards.map((card) => {
         if (!card || !Array.isArray(card.rows) || card.rows.length < 1 || card.rows.length > 200) fail();
-        const conversion = card.conversion === true && ['BRL', 'USD'].includes(card.currency);
+        const target = card.conversionTarget ?? defaultConversionTarget(card.currency);
+        const conversion = card.conversion === true && Boolean(ratePair(card.currency, target));
         const cardId = id(card.id);
         if (!cardIds.has(card.id)) cardIds.set(card.id, cardId);
         return {
           id: cardId, title: string(card.title, 100), description: string(card.description ?? '', 300), color: COLORS.includes(card.color) ? card.color : 'lavender', currency: CURRENCIES.includes(card.currency) ? card.currency : 'number', x: coordinate(card.x), y: coordinate(card.y),
-          conversion,
+          conversion, conversionTarget: conversion ? target : null,
           columnRatio: Number.isFinite(card.columnRatio) ? Math.max(0, Math.min(MAX_COLUMN_RATIO, card.columnRatio)) : DEFAULT_COLUMN_RATIO,
           width: Number.isFinite(card.width) ? Math.max(MIN_CARD_WIDTH, Math.min(MAX_CARD_WIDTH, Math.round(card.width))) : CARD_WIDTH,
           height: Number.isFinite(card.height) ? Math.max(minimumCardHeight({ conversion }), Math.min(MAX_CARD_HEIGHT, Math.round(card.height))) : null,
           rows: card.rows.map((row) => {
             if (!row || !['=', '+', '-', '*', '/'].includes(row.operator)) fail();
-            const expression = string(row.expression, 1000);
+            const expression = row.expression;
+            if (typeof expression !== 'string' || !expressionFits(expression)) fail();
             const entries = Object.entries(row.references || {});
             if (entries.length > 300) fail();
             const counts = new Map();
@@ -98,7 +101,7 @@ export function validateWorkspace(input, { freshIds = false } = {}) {
               } else if (!validId(target)) fail();
               if (counts.has(token)) references[token] = target;
             }
-            return { id: id(row.id), operator: row.operator, expression, annotation: string(row.annotation, 300), references, excluded: row.excluded === true };
+            return { id: id(row.id), operator: row.operator, expression, annotation: string(row.annotation, 300), references, excluded: row.excluded === true, needsFormatReview: row.needsFormatReview === true };
           })
         };
       })
@@ -107,6 +110,7 @@ export function validateWorkspace(input, { freshIds = false } = {}) {
       const remap = target => target === null ? null : cardIds.get(target) || target;
       for (const [token, target] of Object.entries(row.references)) row.references[token] = Array.isArray(target) ? target.map(remap) : remap(target);
     }
+    refreshReferenceLabels(validated);
     return validated;
   });
   return { version: 1, activeBoardId: activeBoardId ?? boards[0].id, boards };

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as playwright from 'playwright';
 import { newBoard, newCard, newRow, STORAGE_KEY } from '../model.mjs';
-import { chooseControl } from './controls.mjs';
+import { chooseControl, pasteText as paste } from './controls.mjs';
 
 const engine = process.env.MARGIN_BROWSER || 'chromium';
 const url = process.env.MARGIN_TEST_URL || 'http://127.0.0.1:4173/';
@@ -48,6 +48,7 @@ try {
     await card(page).locator('.expression-input').fill('150');
     assert.equal(await total(page, 1), '300'); assert.equal(await total(page, 2), '310');
     await card(page).locator('.card-title').fill('Renamed base');
+    assert.equal(await expression.inputValue(), '@[Renamed base] * 2');
     assert.equal(await total(page, 1), '300');
     await saved(page); await page.reload();
     assert.equal(await total(page, 1), '300');
@@ -60,7 +61,7 @@ try {
     await page.locator('[data-action="board-menu"]').click();
     await page.locator('[data-action="duplicate-board"]').click(); await saved(page);
     const workspace = await stored(page), copy = workspace.boards[1];
-    assert.equal(copy.cards[1].rows[0].references['@[Base]'], copy.cards[0].id);
+    assert.equal(copy.cards[1].rows[0].references['@[Renamed base]'], copy.cards[0].id);
     assert.notEqual(copy.cards[0].id, workspace.boards[0].cards[0].id);
     assert.equal(await total(page, 2), '310');
     await card(page).locator('.expression-input').fill('200');
@@ -93,7 +94,7 @@ try {
     await context.close();
   });
 
-  await check('two selected mentions with the same label keep distinct sources through reload and deletion', async () => {
+  await check('reused calculator titles keep distinct, pasteable labels through reload and native undo', async () => {
     const { context, page } = await open({ cards: [
       newCard({ title: 'Combined', width: 670, rows: [newRow('=')] }),
       newCard({ title: 'Budget', x: 700, rows: [newRow('=', '100')] }),
@@ -107,25 +108,52 @@ try {
     await formula.focus(); await formula.press('End');
     await formula.pressSequentially(' + @Bud');
     await formula.press('Enter');
-    assert.equal(await formula.inputValue(), '@[Budget] + @[Budget]');
+    const combined = '@[Last year] + @[Budget]';
+    assert.equal(await formula.inputValue(), combined);
     assert.equal(await total(page), '350');
     await saved(page); await page.reload();
     assert.equal(await total(page), '350');
     await formula.focus();
-    await formula.evaluate(node => node.setSelectionRange(0, '@[Budget] + '.length));
+    await formula.evaluate(node => node.setSelectionRange(0, '@[Last year] + '.length));
     await formula.press('Backspace');
     assert.equal(await total(page), '250');
     await formula.press('Control+z');
-    assert.equal(await formula.inputValue(), '@[Budget] + @[Budget]');
+    assert.equal(await formula.inputValue(), combined);
     assert.equal(await total(page), '350');
     await formula.press('Control+Shift+z');
     assert.equal(await formula.inputValue(), '@[Budget]');
     assert.equal(await total(page), '250');
     await formula.press('End');
     await formula.pressSequentially(' + ' + '1'.repeat(72));
-    for (let i = 0; i < 80 && await formula.inputValue() !== '@[Budget] + @[Budget]'; i++) await formula.press('Control+z');
-    assert.equal(await formula.inputValue(), '@[Budget] + @[Budget]');
+    for (let i = 0; i < 80 && await formula.inputValue() !== combined; i++) await formula.press('Control+z');
+    assert.equal(await formula.inputValue(), combined);
     assert.equal(await total(page), '350');
+    await card(page).locator('.add-line').click();
+    await card(page).locator('.expression-input').last().fill(combined);
+    assert.equal(await total(page), '700');
+    await context.close();
+  });
+  await check('renaming a source expands a full-length formula that can still be pasted and saved', async () => {
+    const prefix = '1' + ' '.repeat(993) + '+ ';
+    const source = newCard({ title: 'A', rows: [newRow('=', '3')] });
+    const reader = newCard({ title: 'Reader', x: 380, rows: [newRow('=', prefix + '@[A]'), newRow('+')] });
+    const { context, page } = await open({ cards: [source, reader] });
+    const fields = card(page, 1).locator('.expression-input');
+    assert.equal((await fields.first().inputValue()).length, 1000);
+    await card(page).locator('.card-title').fill('A longer source name');
+    const formula = prefix + '@[A longer source name]';
+    assert.equal(await fields.first().inputValue(), formula);
+    await paste(fields.last(), formula);
+    assert.equal(await total(page, 1), '8');
+    // Breaking this link would leave over 1,000 literal characters in the formula.
+    await fields.last().evaluate(node => node.setSelectionRange(node.value.length, node.value.length));
+    await fields.last().press('Backspace');
+    assert.equal(await fields.last().inputValue(), formula);
+    await saved(page); await page.reload();
+    assert.equal(await total(page, 1), '8');
+    assert.equal(await fields.last().inputValue(), formula);
+    await fields.last().fill('2');
+    assert.equal(await total(page, 1), '6');
     await context.close();
   });
   await check('column dragging respects zoom, supports cancellation, keyboard resizing, undo and persistence', async () => {
@@ -169,7 +197,8 @@ try {
     for (const theme of ['latte', 'frappe', 'macchiato', 'mocha']) {
       await page.locator('[data-action="theme-menu"]').click(); await page.locator(`[data-theme-id="${theme}"]`).click();
       await card(page).locator('.currency-select').click();
-      assert.equal(await page.locator('#popover .choice-option').count(), 6);
+      assert.deepEqual(await page.locator('#popover .choice-option').evaluateAll(items => items.map(item => item.dataset.currency)),
+        ['number', 'USD', 'EUR', 'GBP', 'BRL', 'JPY', 'CNY']);
       assert.equal(await page.locator('#popover [aria-pressed="true"]').getAttribute('data-currency'), 'BRL');
       await page.keyboard.press('Escape');
     }
@@ -196,6 +225,37 @@ try {
     await page.locator('[data-action="language-menu"]').click(); await page.locator('[data-language="pt-BR"]').click();
     assert.equal(await total(page, 1), '1.235,06');
     await format(page, 'en-US'); assert.equal(await total(page, 1), '1,235.06');
+    await context.close();
+  });
+  await check('a mixed-format line holds linked totals until review and survives reload and undo', async () => {
+    const { context, page } = await open();
+    const input = card(page).locator('.expression-input');
+    await input.fill('1,000 + 2,50');
+    await card(page, 1).locator('.expression-input').fill('@[Base]');
+    await format(page, 'pt-BR');
+    assert.equal(await input.inputValue(), '1,000 + 2,50');
+    assert.equal(await input.getAttribute('aria-invalid'), 'true');
+    assert.equal(await total(page, 1), 'Check a line');
+    assert.equal(await card(page).locator('.copy-total').isDisabled(), true);
+    await saved(page); await page.reload();
+    assert.equal(await total(page, 2), 'Check a line');
+    await page.locator('[data-action="language-menu"]').click();
+    await page.locator('[data-action="set-language"][data-language="pt-BR"]').click();
+    const confirm = card(page).getByRole('button', { name: 'Usar como está' });
+    await confirm.click();
+    assert.equal(await total(page, 1), '3,5');
+    await input.press('Escape');
+    await page.keyboard.press('Control+z');
+    assert.equal(await confirm.isVisible(), true);
+    await input.press('End');
+    await input.pressSequentially('0');
+    assert.equal(await total(page, 1), '3,5');
+    await input.press('Control+z');
+    assert.equal(await input.inputValue(), '1,000 + 2,50');
+    assert.equal(await confirm.isVisible(), true);
+    assert.equal(await card(page, 1).locator('.copy-total').isDisabled(), true);
+    await input.fill('1.000 + 2,50');
+    assert.equal(await total(page, 1), '1.002,5');
     await context.close();
   });
   await check('zoom controls stay above arbitrarily raised cards and regularly used text stays readable', async () => {
@@ -459,28 +519,10 @@ try {
     const follower = newCard({ title: 'Next', x: 810, rows: [newRow('=', '@[Scenario] + 1')] });
     const { context, page } = await open({ hasTouch: true, cards: [scenario, source, follower] });
     const rows = card(page).locator('.calculation-row');
-    async function dragLast(cancel, touch = false) {
-      const grip = await rows.last().locator('.row-options').boundingBox();
-      const beforeSecond = await rows.nth(1).boundingBox();
-      const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2, dropY = beforeSecond.y + 2;
-      if (touch && engine === 'chromium') {
-        const session = await context.newCDPSession(page);
-        await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-        await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: dropY }] });
-        assert.equal(await card(page).locator('.drop-before').count(), 1);
-        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        await session.detach();
-        return;
-      }
-      await page.mouse.move(x, y); await page.mouse.down();
-      await page.mouse.move(x, dropY, { steps: 5 });
-      assert.equal(await card(page).locator('.drop-before').count(), 1);
-      if (cancel) await page.keyboard.press('Escape');
-      await page.mouse.up();
-    }
+    const up = page.getByRole('button', { name: 'Move line up' });
     assert.equal(await total(page), '30');
-    await dragLast(true); assert.equal(await total(page), '30');
-    await dragLast(false); assert.equal(await total(page), '25'); assert.equal(await total(page, 2), '26');
+    await rows.last().locator('.row-options').click(); await up.click();
+    assert.equal(await total(page), '25'); assert.equal(await total(page, 2), '26');
     await saved(page);
     const reordered = (await stored(page)).boards[0].cards[0].rows;
     assert.deepEqual(reordered, [scenario.rows[0], scenario.rows[2], link]);
@@ -488,6 +530,8 @@ try {
     await page.keyboard.press('Control+y'); assert.equal(await total(page), '25');
     await saved(page); await page.reload();
     await rows.last().locator('.row-options').press('ArrowUp');
+    assert.equal(await total(page), '25');
+    await rows.last().locator('.row-options').press('Enter'); await up.press('Enter');
     assert.equal(await total(page), '30');
     assert.equal(await rows.nth(1).locator('.row-options').evaluate(n => n === document.activeElement), true);
     await page.setViewportSize({ width: 360, height: 820 });
@@ -500,7 +544,6 @@ try {
     assert.ok(await moves.locator('button').evaluateAll(buttons => buttons.every(button => button.offsetTop === buttons[0].offsetTop && button.offsetWidth >= 44 && button.offsetHeight >= 44)));
     const top = page.getByRole('button', { name: 'Move line to top' });
     const bottom = page.getByRole('button', { name: 'Move line to bottom' });
-    const up = page.getByRole('button', { name: 'Move line up' });
     const down = page.getByRole('button', { name: 'Move line down' });
     assert.equal(await down.isDisabled(), true);
     assert.equal(await bottom.isDisabled(), true);
@@ -531,7 +574,7 @@ try {
     await page.keyboard.press('ArrowDown');
     assert.equal(await down.evaluate(n => n === document.activeElement), true);
     await page.keyboard.press('Escape');
-    await dragLast(false, true);
+    await rows.last().locator('.row-options').tap(); await up.tap();
     await rows.nth(1).locator('.row-options').tap();
     await down.press('Enter');
     assert.equal(await total(page, 2), '31');
@@ -541,28 +584,43 @@ try {
     assert.deepEqual((await stored(page)).boards[0].cards[0].rows, reordered);
     await context.close();
   });
-  await check('drag handles scroll a short card to the last line and cancel drops outside it', async () => {
+  await check('dragging line options leaves the order intact and a mobile swipe scrolls the board', async () => {
     const first = newRow('=', '10');
     const scenario = newCard({ height: 350, rows: [first, ...Array.from({ length: 12 }, () => newRow('+', '1'))] });
-    const { page, context } = await open({ zoom: .8, cards: [scenario] });
+    const { page, context } = await open({ zoom: .8, hasTouch: true, cards: [scenario] });
     const rows = card(page).locator('.calculation-row'), content = card(page).locator('.card-content');
     const grip = await rows.first().locator('.row-options').boundingBox();
     const area = await content.boundingBox();
     const x = grip.x + grip.width / 2, y = grip.y + grip.height / 2, bottom = area.y + area.height - 3;
     await page.mouse.move(x, y); await page.mouse.down();
-    await page.mouse.move(area.x + area.width + 50, bottom, { steps: 4 }); await page.mouse.up();
-    assert.equal(await rows.first().getAttribute('data-row'), first.id);
+    await page.mouse.move(x, bottom, { steps: 4 }); await page.mouse.up();
+    assert.deepEqual(await rows.evaluateAll(items => items.map(row => row.dataset.row)), scenario.rows.map(row => row.id));
     assert.equal(await total(page), '22');
-    await page.mouse.move(x, y); await page.mouse.down();
-    await page.mouse.move(x, bottom, { steps: 4 });
-    await page.waitForFunction(() => { const el = document.querySelector('.card-content'); return el.scrollTop + el.clientHeight >= el.scrollHeight - 2; });
-    assert.equal(await rows.last().evaluate(row => row.classList.contains('drop-after')), true);
-    await page.mouse.up();
+    await rows.first().locator('.row-options').click();
+    await page.getByRole('button', { name: 'Move line to bottom' }).click();
     assert.equal(await rows.last().getAttribute('data-row'), first.id);
     assert.equal(await total(page), '10');
     await page.keyboard.press('Control+z');
     assert.equal(await rows.first().getAttribute('data-row'), first.id);
     assert.equal(await total(page), '22');
+    await page.setViewportSize({ width: 360, height: 650 });
+    const options = rows.nth(3).locator('.row-options');
+    await options.scrollIntoViewIfNeeded();
+    const box = await options.boundingBox();
+    const touchX = box.x + box.width / 2, touchY = box.y + box.height / 2;
+    if (engine === 'chromium') {
+      const scrollBefore = await page.locator('#canvas').evaluate(node => node.scrollTop);
+      const session = await context.newCDPSession(page);
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: touchX, y: touchY }] });
+      for (const delta of [20, 45, 75, 100]) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: touchX, y: touchY - delta }] });
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await session.detach();
+      await page.waitForFunction(top => document.querySelector('#canvas').scrollTop > top, scrollBefore);
+    } else {
+      await page.mouse.move(touchX, touchY); await page.mouse.down();
+      await page.mouse.move(touchX, touchY - 100, { steps: 4 }); await page.mouse.up();
+    }
+    assert.deepEqual(await rows.evaluateAll(items => items.map(row => row.dataset.row)), scenario.rows.map(row => row.id));
     await context.close();
   });
   await check('line options exclude and restore calculations, persist, and work on the only line', async () => {
@@ -607,15 +665,6 @@ try {
   await check('pasting numbers follows board separators and supports native undo inside an expression', async () => {
     const { page, context } = await open();
     const input = card(page, 1).locator('.expression-input');
-    const paste = (field, text) => field.evaluate((node, value) => {
-      node.focus();
-      const clipboard = new DataTransfer();
-      clipboard.setData('text/plain', value);
-      const event = new Event('paste', { bubbles: true, cancelable: true });
-      Object.defineProperty(event, 'clipboardData', { value: clipboard });
-      // Synthetic clipboard events have no default action. Emulate ordinary insertion if unhandled.
-      if (node.dispatchEvent(event)) document.execCommand('insertText', false, value);
-    }, text);
     for (const [locale, number] of [['en-US', '1,234,567.500'], ['pt-BR', '1.234.567,500']]) {
       if (locale === 'pt-BR') await format(page, locale);
       await input.fill('@[Base] + 4');

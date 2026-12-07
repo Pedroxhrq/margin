@@ -1,6 +1,6 @@
 import { $, escape } from './dom.mjs';
 import { bindReferences, mentionToken, referenceNames } from './references.mjs';
-import { formatNumber } from './math.mjs';
+import { expressionFits, formatNumber } from './math.mjs';
 import { t } from './i18n.mjs';
 import { icon } from './icons.mjs';
 import { menuOption, positionPopover } from './menu-options.mjs';
@@ -30,9 +30,10 @@ export function createMentionPicker({ board, calculationFor, closePopover }) {
         }
       }
     }
-    const before = { expression: row.expression, references: row.references };
+    const before = { expression: row.expression, references: row.references, needsFormatReview: row.needsFormatReview };
     bindReferences(row, board(), input.value, { ...edit, caret: input.selectionStart });
-    if (!history && !Object.keys(before.references).length && !Object.keys(row.references).length) return;
+    if (before.expression !== row.expression) row.needsFormatReview = false;
+    if (!history && !before.needsFormatReview && !Object.keys(before.references).length && !Object.keys(row.references).length) return;
     if (JSON.stringify(before.references) === JSON.stringify(row.references)) row.references = before.references;
     if (before.expression === row.expression && before.references === row.references) return;
     if (!history) {
@@ -40,7 +41,7 @@ export function createMentionPicker({ board, calculationFor, closePopover }) {
       histories.set(input, history);
     }
     history.entries.splice(history.index + 1);
-    history.entries.push({ expression: row.expression, references: row.references });
+    history.entries.push({ expression: row.expression, references: row.references, needsFormatReview: row.needsFormatReview });
     // The browser can undo a long run of typing as one step. Keep its binding
     // snapshots with the textarea for the lifetime of that native edit history.
     history.index = history.entries.length - 1;
@@ -84,7 +85,8 @@ export function createMentionPicker({ board, calculationFor, closePopover }) {
     if (!active?.cards[index]) return;
     const { input, start, end, cards, labels } = active;
     const target = cards[index], token = mentionToken(labels.get(target.id));
-    if (input.value.length - (end - start) + token.length > 1000) return;
+    const expression = input.value.slice(0, start) + token + input.value.slice(end);
+    if (!expressionFits(expression)) return;
     edits.set(input, { start, end, target: target.id });
     close(); input.focus({ preventScroll: true });
     input.setRangeText(token, start, end, 'end');

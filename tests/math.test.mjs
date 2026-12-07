@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateExpression as evaluate, calculateRows, convertExpression, formatNumber, formatInputNumber, formatPastedNumber, MathInputError } from '../math.mjs';
+import { evaluateExpression as evaluate, calculateRows, convertExpression, convertRowFormat, formatClipboardNumber, formatNumber, formatInputNumber, formatPastedNumber, MathInputError } from '../math.mjs';
 import { calculateBoard } from '../references.mjs';
 import { initialWorkspace } from '../model.mjs';
 
@@ -107,14 +107,40 @@ test('the starter scenarios have correct totals', () => {
   assert.equal(calculateBoard(board).get(board.cards[2].id).total, 555);
 });
 
-test('clipboard numbers round-trip at full precision in both board formats', () => {
-  for (const locale of ['en-US', 'pt-BR']) {
-    for (const value of [1.234, -1.2345678901234567, 0.1 + 0.2, 1.25e-7, 1.25e25, Number.MIN_VALUE, Number.MAX_VALUE, 0]) {
-      assert.equal(evaluate(formatInputNumber(value, locale), locale), value);
+test('copied totals keep their value when pasted into either board format', () => {
+  const locales = ['en-US', 'pt-BR'];
+  for (const source of locales) {
+    for (const value of [1.234, -98.765, 0.001, 999.123, 1234.567, 1234, -1.2345678901234567, 0.1 + 0.2, 1.234e-27, 1.234e25, Number.MIN_VALUE, Number.MAX_VALUE, 0]) {
+      const copied = formatClipboardNumber(value, source);
+      for (const destination of locales) {
+        assert.equal(evaluate(formatPastedNumber(copied, destination), destination), value);
+      }
     }
   }
+  assert.equal(formatClipboardNumber(1.234, 'en-US'), '1.2340');
+  assert.equal(formatClipboardNumber(1.234, 'pt-BR'), '1,2340');
+  assert.equal(formatClipboardNumber(-1.234e-27, 'pt-BR'), '-1,2340e-27');
+  assert.equal(formatClipboardNumber(1234.567, 'en-US'), '1234.567');
+  assert.equal(formatClipboardNumber(1234, 'pt-BR'), '1234');
+  assert.equal(formatClipboardNumber(12.34, 'pt-BR'), '12,34');
+  assert.equal(formatInputNumber(1.234, 'en-US'), '1.234');
+  assert.equal(formatInputNumber(1.234, 'pt-BR'), '1,234');
   assert.equal(formatInputNumber(1234567.89, 'pt-BR'), '1234567,89');
   assert.equal(formatNumber(1.25e-7, 'number', 'pt-BR'), '1,25e-7');
+});
+
+test('retained mixed-format rows require review even when the destination could parse them', () => {
+  const row = { operator: '=', expression: '1,000 + 2,50' };
+  assert.equal(convertRowFormat(row, 'en-US', 'pt-BR'), 'review');
+  assert.equal(row.expression, '1,000 + 2,50');
+  assert.equal(calculateRows([row], 'pt-BR').total, null);
+  assert.equal(calculateRows([{ ...row, excluded: true }], 'pt-BR').total, 0);
+  assert.equal(convertRowFormat(row, 'pt-BR', 'en-US'), 'review');
+  assert.equal(row.expression, '1,000 + 2,50');
+  assert.equal(calculateRows([{ ...row, needsFormatReview: false }], 'pt-BR').total, 3.5);
+  const decimal = { operator: '=', expression: '-2,50e2' };
+  assert.equal(convertRowFormat(decimal, 'en-US', 'pt-BR'), 'retained');
+  assert.equal(calculateRows([decimal], 'pt-BR').total, -250);
 });
 
 test('display formatting rounds consistently, preserves small values, and supports currency', () => {

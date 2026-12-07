@@ -1,4 +1,4 @@
-import { createExchangeRates, convertCurrency, oppositeCurrency, quoteDay, RATE_SOURCE_URL } from './exchange-rates.mjs';
+import { createExchangeRates, convertCurrency, exchangeSymbols, ratePair, quoteDay, RATE_SOURCE_URL } from './exchange-rates.mjs';
 import { formatInputNumber, formatNumber } from './math.mjs';
 import { $, escape } from './dom.mjs';
 import { icon } from './icons.mjs';
@@ -8,7 +8,7 @@ const h = text => escape(t(text));
 const dateTime = time => new Intl.DateTimeFormat(getLocale(), { timeZone: 'America/Sao_Paulo', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(time);
 
 export function conversionButton() {
-  return `<button class="conversion-button" data-action="conversion-menu" aria-label="${h('Convert currency')}" title="${h('Convert currency · R$ / US$')}" aria-haspopup="dialog">${icon('exchange')}<span>${h('Convert')}</span></button>`;
+  return `<button class="conversion-button" data-action="conversion-menu" aria-label="${h('Convert currency')}" title="${h('Convert currency · BRL / USD / CNY')}" aria-haspopup="dialog">${icon('exchange')}<span>${h('Convert')}</span></button>`;
 }
 export function conversionPanel() {
   return `<section class="card-conversion" aria-label="${h('Currency conversion')}" hidden>
@@ -21,25 +21,28 @@ export function conversionPanel() {
 
 /** A quote and amount are captured only by an explicit Convert action. */
 export function createCurrencyConversion({ board, cardElement, calculationFor }) {
-  const rates = createExchangeRates();
+  const ratesByPair = new Map();
   const snapshots = new Map(), pending = new Map();
+  const matchesDirection = (record, card) => record?.from === card.currency && record.to === card.conversionTarget;
   function result(card, calculation = calculationFor(card)) {
     const saved = snapshots.get(card.id);
-    return card.conversion && !calculation.hasError && saved?.amount === calculation.total && saved.from === card.currency && Number.isFinite(saved.value)
-      ? { value: saved.value, currency: oppositeCurrency(saved.from) } : null;
+    return card.conversion && !calculation.hasError && matchesDirection(saved, card) && saved.amount === calculation.total && Number.isFinite(saved.value)
+      ? { value: saved.value, currency: saved.to } : null;
   }
   function update(card, calculation = calculationFor(card)) {
     const element = cardElement(card.id);
     if (!element) return;
     const panel = $('.card-conversion', element);
-    const enabled = Boolean(card.conversion && oppositeCurrency(card.currency));
+    const enabled = card.conversion;
     panel.hidden = !enabled;
     element.classList.toggle('has-conversion', enabled);
     $('.conversion-button', element).classList.toggle('active', enabled);
     if (!enabled) return;
-    const saved = snapshots.get(card.id), loading = pending.has(card.id);
+    const snapshot = snapshots.get(card.id);
+    const saved = matchesDirection(snapshot, card) ? snapshot : null;
+    const loading = matchesDirection(pending.get(card.id), card);
     const converted = result(card, calculation), quote = saved?.quote;
-    $('.conversion-direction span', panel).textContent = `${card.currency} → ${oppositeCurrency(card.currency)}`;
+    $('.conversion-direction span', panel).textContent = `${card.currency} → ${card.conversionTarget}`;
     const output = $('.converted-value', panel);
     output.textContent = calculation.hasError ? t('Check a line') : converted ? formatNumber(converted.value, converted.currency, board().inputLocale) : '—';
     output.classList.toggle('long-total', Boolean(converted) && output.textContent.length > 12);
@@ -48,7 +51,7 @@ export function createCurrencyConversion({ board, cardElement, calculationFor })
     $('[data-action="copy-converted"]', panel).disabled = !converted || loading;
     $('[data-action="convert-currency"]', panel).disabled = loading || calculation.hasError;
     panel.setAttribute('aria-busy', String(loading));
-    $('.conversion-rate', panel).textContent = quote ? `US$ 1 = R$ ${new Intl.NumberFormat(board().inputLocale, { maximumFractionDigits: 6 }).format(quote.rate)}` : '';
+    $('.conversion-rate', panel).textContent = quote ? `${exchangeSymbols[quote.base]} 1 = ${exchangeSymbols[quote.quote]} ${new Intl.NumberFormat(board().inputLocale, { maximumFractionDigits: 6 }).format(quote.rate)}` : '';
     $('.conversion-rate', panel).title = t('Market midpoint · fees and taxes not included');
     const date = $('.conversion-date', panel);
     date.textContent = quote ? t('Quote: {date}', { date: dateTime(quote.quotedAt) }) : '';
@@ -56,7 +59,7 @@ export function createCurrencyConversion({ board, cardElement, calculationFor })
     date.title = quote ? t('Times in Brasília. Last checked: {date}', { date: dateTime(quote.checkedAt) }) : '';
     const message = loading ? 'Checking the latest rate…'
       : calculation.hasError ? 'Fix the expression before converting.'
-      : saved && (saved.amount !== calculation.total || saved.from !== card.currency) ? 'Total changed. Click Convert to update.'
+      : saved && saved.amount !== calculation.total ? 'Total changed. Click Convert to update.'
       : saved?.overflow ? 'Amount too large'
       : saved?.error ? (quote ? 'Saved rate · could not refresh.' : 'Could not load the rate. Click Convert to retry.')
       : !saved ? 'Click Convert to check the latest rate.'
@@ -66,15 +69,18 @@ export function createCurrencyConversion({ board, cardElement, calculationFor })
     status.classList.toggle('rate-warning', Boolean(saved?.error));
   }
   async function convert(card) {
+    if (!card?.conversion) return;
+    const pair = ratePair(card.currency, card.conversionTarget);
     const calculation = calculationFor(card);
-    if (!card.conversion || !oppositeCurrency(card.currency) || calculation.hasError || pending.has(card.id)) return;
-    const request = { amount: calculation.total, from: card.currency };
+    if (!pair || calculation.hasError || matchesDirection(pending.get(card.id), card)) return;
+    const request = { amount: calculation.total, from: card.currency, to: card.conversionTarget };
     pending.set(card.id, request); update(card, calculation);
-    const { quote, error } = await rates.refresh({ force: true });
+    if (!ratesByPair.has(pair)) ratesByPair.set(pair, createExchangeRates({ pair }));
+    const { quote, error } = await ratesByPair.get(pair).refresh({ force: true });
     if (pending.get(card.id) !== request) return;
     pending.delete(card.id);
     let value, overflow = false;
-    if (quote) try { value = convertCurrency(request.amount, request.from, oppositeCurrency(request.from), quote.rate); } catch { overflow = true; }
+    if (quote) try { value = convertCurrency(request.amount, request.from, request.to, quote.rate); } catch { overflow = true; }
     snapshots.set(card.id, { ...request, quote, error, value, overflow });
     const current = board().cards.find(item => item.id === card.id);
     if (current) update(current);

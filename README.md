@@ -54,28 +54,28 @@ Margin evaluates the expression in the middle first, then applies the operator o
 
 - The left operator can set (`=`), add, subtract, multiply, or divide. Expressions support parentheses, powers (`^`), unary signs, scientific notation (`1e3`), and percentages. Both `* / -` and `× ÷ −` work. `150 × 20%` gives `30`.
 - Choose **Add a line**, or press `Enter` in a line to advance and create one at the end. `Shift + Enter` inserts a line immediately below the current one.
-- At the bottom of a line’s **⋯** menu, **Top** and **Bottom** move it to the first or last position. **Up** and **Down** move it one place. You can also drag **⋯** to the insertion mark. The operator, expression, links, annotation, and inclusion setting move with the line. Undo reverses the move in one step.
+- At the bottom of a line’s **⋯** menu, **Top** and **Bottom** move it to the first or last position. **Up** and **Down** move it one place. The operator, expression, links, annotation, and inclusion setting move with the line. Undo reverses the move in one step.
 - Use **Exclude from total** to try a scenario with a line switched off. It stays editable and visibly crossed out. **Include in total** brings it back. **Delete line** removes it. Blank and excluded lines contribute nothing. Invalid active expressions, division by zero, and broken links identify the affected line and withhold the total until corrected.
 
 ### Number formats and linked totals
 
 **Numbers** selects the input and display convention separately for each board. With **Period decimals**, a value looks like `1,234.56`. With **Comma decimals**, it looks like `1.234,56`. Pasting `1234567.50` into an expression produces `1,234,567.50` or `1.234.567,50`. Ambiguous input such as `1.234` follows the board setting. Trailing zeros, fractional digits, and exponents survive a numeric paste. Formulas and annotations can be pasted as written.
 
-Switching formats converts recognized numbers in existing expressions, including unfinished formulas. Margin preserves mention names and flags entries whose separators need review. Undo restores the previous format and expressions together. New boards use the current interface language's convention. Older boards without a saved format use period decimals.
+Switching formats converts recognized numbers, including those in unfinished formulas. If a mixed expression has unrecognized separators, Margin keeps the original text and pauses its total and any linked totals. Edit the expression or choose **Use as written** to calculate it with the new separators. A single number that only fits the new format is accepted directly. Undo restores the previous format and expressions together. New boards use the current interface language's convention. Older boards without a saved format use period decimals.
 
-The total can display a plain number or USD, BRL, EUR, GBP, or JPY. Calculations use JavaScript floating-point precision. Ordinary numbers display up to six decimal places, with scientific notation for very small or large values. Currencies display two decimals, except JPY, which displays whole yen. On a phone, swipe across a total that is wider than the card to read every digit. **Copy total** copies the underlying numeric value using the board's decimal separator, without a currency symbol or grouping.
+The total can display a plain number or USD, BRL, CNY, EUR, GBP, or JPY. Calculations use JavaScript floating-point precision. Ordinary numbers display up to six decimal places, with scientific notation for very small or large values. Currencies display two decimals, except JPY, which displays whole yen. On a phone, swipe across a total that is wider than the card to read every digit. **Copy total** copies the full numeric value as plain text. When a decimal could be mistaken for a thousands group on another board, Margin adds a trailing zero. For example, `1.234` copies as `1.2340` and pastes as `1,2340` on a comma-decimal board. The copy confirmation appears centered just above the canvas controls. On mobile and in List view, it appears at the bottom center of the screen.
 
-Type `@` in an expression and select another calculator on the same board. **Link total** starts a mention on the last line. For example, `@[Monthly rhythm] - @[A weekend away]` calculates the remaining budget. Each mention follows the original numeric total through edits and renames. Suggestions distinguish calculators with the same title. A missing source, a circular link, or an error in the source appears on the dependent line. Undo can recover a deleted source.
+Type `@` in an expression and select another calculator on the same board. **Link total** starts a mention on the last line. For example, `@[Monthly rhythm] - @[A weekend away]` calculates the remaining budget. Each mention displays the current name of its source. Numbered labels distinguish calculators with the same title, so copying an expression to another line on the board keeps its links. A missing source, a circular link, or an error in the source appears on the dependent line. Undo can recover a deleted source.
 
 Duplicating a calculator preserves its links to the existing sources. Duplicating or importing a whole board connects its copies to one another. Linked totals use full precision in the source's unit. Use the conversion panel for a separate exchange-rate calculation.
 
-### Converting reais and US dollars
+### Converting reais, US dollars, and Chinese yuan
 
 1. Choose **Convert** beside the currency selector, or **Convert currency** in the calculator menu.
-2. Choose **R$ → US$** or **US$ → R$** to set the source currency and open the panel.
+2. Choose a direction between Brazilian reais (R$), US dollars (US$), and Chinese yuan (CN¥). For example, **R$ → CN¥** treats the total as reais and shows the result in yuan.
 3. Click **Convert** inside the panel to request the latest quote and convert the current total. Click it again after changing an amount, changing a linked total, or reloading the page.
 
-Each conversion records the amount and quote used for that card. Margin calculates the midpoint of the USD/BRL bid and ask. It multiplies dollars by the rate to get reais and divides reais by it to get dollars. The panel shows the source and quote time in Brasília time, and labels an older quote. If the request fails, a previously saved valid quote can be used with a warning. The estimate excludes fees and taxes. The request sends only the currency pair. [AwesomeAPI exchange-rate documentation](https://docs.awesomeapi.com.br/api-de-moedas)
+Margin uses the midpoint of the bid and ask for the selected pair. Both directions use the same quote. The panel shows the rate and its timestamp in Brasília time and labels quotes from earlier days. If the request fails, Margin can use a saved quote for that pair and shows a warning. The estimate excludes fees and taxes. The request sends only the currency pair. [AwesomeAPI exchange-rate documentation](https://docs.awesomeapi.com.br/api-de-moedas)
 
 ### Keyboard, appearance, and help
 
@@ -88,7 +88,7 @@ Each conversion records the amount and quote used for that card. Margin calculat
 | Arrow keys on a card's move or resize handle | Move or resize the card. Hold `Shift` for larger steps |
 | `Enter` on the resize handle | Fit the card to its contents |
 | `←` / `→` on the column divider | Resize the columns. Hold `Shift` for larger steps, or use `Home` / `End` for the limits |
-| `↑` / `↓` with a line’s **⋯** button focused | Move the line up or down one position |
+| `Enter` on a line’s **⋯** button | Open the line menu. Focus a move command and press `Enter` to reorder |
 | `↑` / `↓`, then `Enter` or `Tab` in the mention picker | Choose a linked calculator |
 | `Esc` / `?` | Close a menu or cancel a drag / open help |
 
@@ -107,11 +107,11 @@ Margin saves to this browser's `localStorage` for the site's origin. Each tab re
 | **Restore a backup** | Previews the contents and offers a download of the current workspace before replacing it. A successful restore supports undo |
 | **Print this board** | Opens a print layout of the active board with complete card contents |
 
-Appearance preferences and the cached exchange rate are stored separately. Backup files contain the conversion direction. Converted results last for the page session. Keep personal exports in `backups/` or `private/` when working inside the repository. Dated Margin exports, loose root JSON files other than npm metadata, local environment files, dependencies, and generated output are covered by the repository's [ignore rules](.gitignore).
+Appearance preferences and cached exchange rates are stored separately. Backup files contain the conversion direction. Converted results last for the page session. Keep personal exports in `backups/` or `private/` when working inside the repository. Dated Margin exports, loose root JSON files other than npm metadata, local environment files, dependencies, and generated output are covered by the repository's [ignore rules](.gitignore).
 
-Tabs coordinate saves with Web Locks. Edits to different boards merge automatically. If two tabs edit the same board, **Review** offers to download the local version, load the saved one, or keep both as separate boards. Margin also tries to keep a recovery copy of pending edits when a tab is hidden or closed. If storage is unavailable or full, export the current session to keep your work.
+Tabs coordinate saves with Web Locks. Edits to different boards merge automatically. Undo and redo in your tab preserve changes saved to other boards. If two tabs edit the same board, **Review** offers to download the local version, load the saved one, or keep both as separate boards. Margin also tries to keep a recovery copy of pending edits when a tab is hidden or closed. If storage is unavailable or full, export the current session to keep your work.
 
-A workspace holds up to **50 boards**, **200 calculators per board**, and **200 lines per calculator**. Titles allow 100 characters, descriptions and annotations 300, and expressions 1,000. Undo history keeps up to 60 previous states within an 8 MiB budget, retaining the latest snapshot even for a larger workspace.
+A workspace holds up to **50 boards**, **200 calculators per board**, and **200 lines per calculator**. Titles allow 100 characters and descriptions and annotations allow 300. Expressions allow 1,000 characters plus the display names inside calculator links, so renaming a source can expand an existing formula. Undo history keeps up to 60 previous states within an 8 MiB budget, retaining the latest snapshot even for a larger workspace.
 
 ### Development and GitHub Pages
 
@@ -136,7 +136,7 @@ The final command starts its own server at `http://127.0.0.1:4174/margin/`, test
 | `index.html`, `styles.css`, `themes.css`, `appearance.js` | App shell, responsive and print layouts, palettes and startup appearance |
 | `app.mjs`, `dom.mjs`, `menu-options.mjs`, `icons.mjs`, `i18n.mjs` | Editing, rendering, menus, icons, interface languages and help |
 | `model.mjs`, `math.mjs`, `references.mjs`, `mentions.mjs` | Workspace schema and validation, expression parser, dependency tracking and mention picker |
-| `canvas.mjs`, `columns.mjs`, `card-layout.mjs`, `line-order.mjs` | Board navigation, card sizing, column widths, and drag-and-drop line order |
+| `canvas.mjs`, `columns.mjs`, `card-layout.mjs` | Board navigation, card sizing, and column widths |
 | `storage.mjs`, `history.mjs`, `backups.mjs` | Coordinated saves, recovery, undo/redo, and JSON import/export |
 | `exchange-rates.mjs`, `currency-conversion.mjs` | Quote validation, caching, and per-card conversion |
 | `scripts/`, `tests/`, `.github/workflows/` | Preview server, static build, font maintenance, tests and deployment |
@@ -199,28 +199,28 @@ O Margin calcula primeiro a expressão do meio e depois aplica a operação da e
 
 - A operação à esquerda pode definir (`=`), somar, subtrair, multiplicar ou dividir o total. A expressão aceita parênteses, potências (`^`), sinais positivo e negativo, notação científica (`1e3`) e porcentagens. Tanto `* / -` quanto `× ÷ −` funcionam. `150 × 20%` resulta em `30`.
 - Escolha **Adicionar linha** ou pressione `Enter` em uma linha para avançar. Na última linha, a tecla cria uma nova. `Shift + Enter` insere uma linha logo abaixo da atual.
-- No fim do menu **⋯** da linha, **Início** e **Fim** levam a linha à primeira ou à última posição. **Subir** e **Descer** movem a linha uma posição. Você também pode arrastar o botão **⋯** até a marca de inserção. A operação, a expressão, os vínculos, a anotação e a escolha de incluir ou desconsiderar a linha acompanham a mudança. A opção **Desfazer** reverte o movimento em uma etapa.
+- No fim do menu **⋯** da linha, **Início** e **Fim** levam a linha à primeira ou à última posição. **Subir** e **Descer** movem a linha uma posição. A operação, a expressão, os vínculos, a anotação e a escolha de incluir ou desconsiderar a linha acompanham a mudança. A opção **Desfazer** reverte o movimento em uma etapa.
 - Escolha **Desconsiderar no total** para experimentar um cenário sem aquela linha. Ela fica riscada e continua editável. **Incluir no total** volta a usá-la. **Excluir linha** a remove. Linhas vazias ou desconsideradas não entram na soma nem nas demais operações. Uma expressão ativa inválida, uma divisão por zero ou um vínculo quebrado sinaliza a linha que precisa de correção e suspende a exibição do total.
 
 ### Formatos numéricos e totais vinculados
 
 O controle **Entrada** define como digitar e exibir números em cada quadro. Em **Decimais com ponto**, use `1,234.56`. Em **Decimais com vírgula**, use `1.234,56`. Ao colar `1234567,50` em uma expressão, o valor aparece como `1,234,567.50` ou `1.234.567,50`. Em casos ambíguos, como `1.234`, vale a convenção do quadro. As casas decimais, os zeros finais e os expoentes são preservados ao colar um número. Fórmulas e anotações podem ser coladas como foram escritas.
 
-Ao trocar o formato, o Margin converte os números reconhecidos nas expressões existentes, inclusive nas incompletas. Os nomes das menções são preservados, e o aplicativo avisa quando há separadores que precisam de revisão. Desfazer recupera o formato e as expressões anteriores. Quadros novos seguem a convenção do idioma atual da interface. Quadros antigos sem formato salvo usam o ponto decimal.
+Ao trocar o formato, o Margin converte os números reconhecidos, inclusive em fórmulas incompletas. Se uma expressão combinar números com separadores que precisam de revisão, o texto original é preservado, e o total e os totais vinculados ficam pendentes. Edite a expressão ou escolha **Usar como está** para calculá-la com os novos separadores. Um número isolado que só faz sentido no novo formato é aceito diretamente. Desfazer recupera o formato e as expressões anteriores. Quadros novos seguem a convenção do idioma atual da interface. Quadros antigos sem formato salvo usam o ponto decimal.
 
-O total pode aparecer como número simples ou em USD, BRL, EUR, GBP ou JPY. Os cálculos usam a precisão de ponto flutuante do JavaScript. Números comuns aparecem com até seis casas decimais, e valores muito pequenos ou muito grandes usam notação científica. As moedas aparecem com duas casas decimais, exceto o iene, exibido em valores inteiros. No celular, se o total for mais largo que o cartão, deslize o dedo horizontalmente sobre o valor para ler todos os dígitos. **Copiar total** copia o valor numérico do cálculo com o separador decimal do quadro, sem símbolo de moeda nem agrupamento de milhares.
+O total pode aparecer como número simples ou em USD, BRL, CNY, EUR, GBP ou JPY. Os cálculos usam a precisão de ponto flutuante do JavaScript. Números comuns aparecem com até seis casas decimais, e valores muito pequenos ou muito grandes usam notação científica. As moedas aparecem com duas casas decimais, exceto o iene, exibido em valores inteiros. No celular, se o total for mais largo que o cartão, deslize o dedo horizontalmente sobre o valor para ler todos os dígitos. **Copiar total** copia o valor numérico completo como texto simples. Quando o separador decimal pode ser interpretado como separador de milhares em outro quadro, o Margin acrescenta um zero no final. Por exemplo, ao copiar `1,234`, você obtém `1,2340`. Ao colar esse valor em um quadro que usa ponto decimal, ele aparece como `1.2340`. A confirmação de cópia aparece centralizada logo acima dos controles do quadro. No celular e na visualização em lista, ela fica centralizada na parte inferior da tela.
 
-Digite `@` em uma expressão e escolha outra calculadora do mesmo quadro. **Vincular total** inicia uma menção na última linha. Por exemplo, `@[Ritmo do mês] - @[Um fim de semana fora]` calcula o saldo após a viagem. A menção acompanha o total numérico original mesmo que a calculadora seja editada ou renomeada. A lista de sugestões distingue calculadoras com o mesmo título. Se a origem for excluída, contiver um erro ou fizer parte de uma referência circular, a linha dependente exibirá um aviso. Desfazer pode recuperar uma origem excluída.
+Digite `@` em uma expressão e escolha outra calculadora do mesmo quadro. **Vincular total** inicia uma menção na última linha. Por exemplo, `@[Ritmo do mês] - @[Um fim de semana fora]` calcula o saldo após a viagem. Cada menção exibe o nome atual da calculadora de origem. Números diferenciam calculadoras com o mesmo título, de modo que os vínculos são preservados ao copiar a expressão para outra linha do mesmo quadro. Se a origem for excluída, contiver um erro ou fizer parte de uma referência circular, a linha dependente exibirá um aviso. Desfazer pode recuperar uma origem excluída.
 
 Duplicar uma calculadora preserva os vínculos com as origens existentes. Ao duplicar ou importar um quadro inteiro, as novas calculadoras ficam vinculadas entre si. Os vínculos usam o valor com a precisão do cálculo e na unidade de origem. Para calcular o câmbio separadamente, use o painel de conversão.
 
-### Conversão entre reais e dólares americanos
+### Conversão entre reais, dólares americanos e yuans chineses
 
 1. Escolha **Converter** ao lado do seletor de moeda ou **Converter moeda** no menu da calculadora.
-2. Escolha **R$ → US$** ou **US$ → R$** para definir a moeda de origem e abrir o painel.
+2. Escolha a direção da conversão entre reais (R$), dólares americanos (US$) e yuans chineses (CN¥). Por exemplo, **R$ → CN¥** usa o total em reais e mostra o resultado em yuans.
 3. Clique em **Converter** dentro do painel para consultar a cotação mais recente e converter o total atual. Clique novamente depois de alterar um valor ou total vinculado, ou de recarregar a página.
 
-Cada conversão registra o valor e a cotação usados naquela calculadora. O Margin calcula a média entre os preços de compra e venda do dólar. Para obter reais, multiplica o valor em dólares pela taxa. Para obter dólares, divide o valor em reais pela taxa. O painel mostra a fonte e o horário da cotação no fuso de Brasília e identifica cotações de dias anteriores. Se a consulta falhar, o painel pode usar uma cotação válida salva anteriormente e informa quando isso acontece. A estimativa não inclui tarifas nem impostos. A consulta envia apenas o par de moedas. [Documentação da API de cotações da AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas)
+O Margin usa a média entre os preços de compra e venda do par escolhido. A mesma cotação vale para as duas direções. O painel mostra a taxa, a data e a hora da cotação no fuso de Brasília e identifica cotações de dias anteriores. Se a consulta falhar, o Margin pode usar uma cotação salva para aquele par e exibe um aviso. A estimativa não inclui tarifas nem impostos. A consulta envia apenas o par de moedas. [Documentação da API de cotações da AwesomeAPI](https://docs.awesomeapi.com.br/api-de-moedas)
 
 ### Teclado, aparência e ajuda
 
@@ -233,7 +233,7 @@ Cada conversão registra o valor e a cotação usados naquela calculadora. O Mar
 | Setas na alça de mover ou redimensionar a calculadora | Mover ou redimensionar. Segure `Shift` para passos maiores |
 | `Enter` na alça de redimensionamento | Ajustar a calculadora ao conteúdo |
 | `←` / `→` na divisória das colunas | Ajustar a largura. Segure `Shift` para passos maiores ou use `Home` / `End` para alcançar os limites |
-| `↑` / `↓` com o foco no botão **⋯** da linha | Mover a linha uma posição para cima ou para baixo |
+| `Enter` com o foco no botão **⋯** da linha | Abrir o menu da linha. Selecione a posição desejada e pressione `Enter` para mover a linha |
 | `↑` / `↓` e depois `Enter` ou `Tab` nas sugestões de menção | Escolher a calculadora a vincular |
 | `Esc` / `?` | Fechar um menu ou cancelar um arraste / abrir a ajuda |
 
@@ -252,11 +252,11 @@ O Margin salva a área de trabalho no `localStorage` deste navegador, associado 
 | **Restaurar uma cópia** | Mostra o conteúdo da cópia e permite baixar a versão atual antes da substituição. A restauração pode ser desfeita |
 | **Imprimir este quadro** | Abre a visualização de impressão do quadro atual com o conteúdo completo das calculadoras |
 
-As preferências de aparência e a cotação em cache ficam armazenadas separadamente. A cópia de segurança guarda a direção da conversão. Os resultados convertidos duram apenas a sessão da página. Dentro do repositório, guarde arquivos pessoais em `backups/` ou `private/`. As regras cobrem exportações do Margin com data no nome, arquivos JSON avulsos na raiz, exceto os metadados do npm, arquivos locais de ambiente, dependências e saídas geradas. [Regras do .gitignore](.gitignore)
+As preferências de aparência e as cotações em cache ficam armazenadas separadamente. A cópia de segurança guarda a direção da conversão. Os resultados convertidos duram apenas a sessão da página. Dentro do repositório, guarde arquivos pessoais em `backups/` ou `private/`. As regras cobrem exportações do Margin com data no nome, arquivos JSON avulsos na raiz, exceto os metadados do npm, arquivos locais de ambiente, dependências e saídas geradas. [Regras do .gitignore](.gitignore)
 
-Abas abertas na mesma origem coordenam as gravações pela API Web Locks. Alterações feitas em quadros diferentes são combinadas automaticamente. Se duas abas editarem o mesmo quadro, **Revisar** permite baixar a versão local, carregar a versão salva ou manter as duas em quadros separados. O Margin também tenta guardar uma cópia de recuperação das alterações pendentes ao ocultar ou fechar uma aba. Se o armazenamento estiver indisponível ou cheio, exporte a sessão atual para guardar seu trabalho.
+Abas abertas na mesma origem coordenam as gravações pela API Web Locks. Alterações feitas em quadros diferentes são combinadas automaticamente. Ao desfazer ou refazer uma edição na sua aba, as alterações salvas nos outros quadros são preservadas. Se duas abas editarem o mesmo quadro, **Revisar** permite baixar a versão local, carregar a versão salva ou manter as duas em quadros separados. O Margin também tenta guardar uma cópia de recuperação das alterações pendentes ao ocultar ou fechar uma aba. Se o armazenamento estiver indisponível ou cheio, exporte a sessão atual para guardar seu trabalho.
 
-Cada área de trabalho comporta até **50 quadros**, **200 calculadoras por quadro** e **200 linhas por calculadora**. Títulos aceitam 100 caracteres, descrições e anotações aceitam 300, e expressões aceitam 1.000. O histórico permite desfazer até 60 estados anteriores dentro de um limite de 8 MiB. A cópia mais recente é preservada mesmo se a área de trabalho exceder esse tamanho.
+Cada área de trabalho comporta até **50 quadros**, **200 calculadoras por quadro** e **200 linhas por calculadora**. Títulos aceitam 100 caracteres, e descrições e anotações aceitam 300. Expressões aceitam 1.000 caracteres, além dos nomes exibidos nos vínculos. Assim, uma fórmula pode crescer quando você renomeia a calculadora de origem. O histórico permite desfazer até 60 estados anteriores dentro de um limite de 8 MiB. A cópia mais recente é preservada mesmo se a área de trabalho exceder esse tamanho.
 
 ### Desenvolvimento e GitHub Pages
 
@@ -281,7 +281,7 @@ O último comando inicia um servidor em `http://127.0.0.1:4174/margin/`, verific
 | `index.html`, `styles.css`, `themes.css`, `appearance.js` | Estrutura da interface, layouts responsivos e de impressão, paletas e aparência inicial |
 | `app.mjs`, `dom.mjs`, `menu-options.mjs`, `icons.mjs`, `i18n.mjs` | Edição, exibição de elementos, menus, ícones, idiomas e ajuda |
 | `model.mjs`, `math.mjs`, `references.mjs`, `mentions.mjs` | Estrutura e validação dos dados, interpretação de expressões, dependências e sugestões de menções |
-| `canvas.mjs`, `columns.mjs`, `card-layout.mjs`, `line-order.mjs` | Navegação no quadro, tamanho das calculadoras, largura das colunas e reordenação de linhas por arraste |
+| `canvas.mjs`, `columns.mjs`, `card-layout.mjs` | Navegação no quadro, tamanho das calculadoras e largura das colunas |
 | `storage.mjs`, `history.mjs`, `backups.mjs` | Gravações coordenadas, recuperação, histórico de alterações e importação e exportação em JSON |
 | `exchange-rates.mjs`, `currency-conversion.mjs` | Validação e armazenamento de cotações e conversão por calculadora |
 | `scripts/`, `tests/`, `.github/workflows/` | Servidor de prévia, geração do site estático, manutenção de fontes, testes e publicação |

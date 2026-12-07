@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { convertCurrency, parseQuote, createExchangeRates, RATE_URL, RATE_STORAGE_KEY, RATE_REFRESH_MS } from '../exchange-rates.mjs';
+import { convertCurrency, parseQuote, createExchangeRates, ratePair, RATE_URL, RATE_STORAGE_KEY, RATE_REFRESH_MS } from '../exchange-rates.mjs';
 import { initialWorkspace, validateWorkspace } from '../model.mjs';
 
 const time = Date.parse('2026-11-18T18:00:00Z');
@@ -27,6 +27,32 @@ test('quotes validate the pair, prices and UTC timestamp and use the bid/ask mid
   const quote = parseQuote(payload(), time);
   assert.deepEqual(quote, { base: 'USD', quote: 'BRL', rate: 6, quotedAt: time - 10000, checkedAt: time });
   for (const data of [null, {}, payload('0', '6'), payload('7', '6'), payload('', '6'), payload('Infinity', '6'), payload(null, '6'), payload('5', '6', time + 86400000), payload('5', '6', 0), { USDBRL: { ...payload().USDBRL, code: 'EUR' } }]) assert.throws(() => parseQuote(data, time));
+});
+
+test('yuan quotes use the direct market pair in both directions and keep separate offline caches', async () => {
+  const storage = memory(parseQuote(payload(), time));
+  for (const [base, quote, rate] of [['USD', 'CNY', 7.25], ['CNY', 'BRL', .8]]) {
+    const pair = ratePair(quote, base);
+    assert.deepEqual(pair, { base, quote });
+    assert.equal(ratePair(base, quote), pair);
+    assert.equal(convertCurrency(100, base, quote, rate), 100 * rate);
+    assert.equal(convertCurrency(100 * rate, quote, base, rate), 100);
+    assert.throws(() => parseQuote(payload(), time, pair));
+    const data = { [base + quote]: { ...payload().USDBRL, code: base, codein: quote, bid: String(rate), ask: String(rate) } };
+    const rates = createExchangeRates({ pair, now: () => time, storage: () => storage, fetchImpl: async url => {
+      assert.equal(url, 'https://economia.awesomeapi.com.br/json/last/' + base + '-' + quote);
+      return response(data);
+    } });
+    assert.equal(rates.current().quote, null);
+    assert.equal((await rates.refresh()).quote.rate, rate);
+  }
+  for (const [from, to, rate] of [['USD', 'BRL', 6], ['BRL', 'CNY', .8], ['CNY', 'USD', 7.25]]) {
+    const rates = createExchangeRates({ pair: ratePair(from, to), now: () => time, storage: () => storage, fetchImpl: async () => response({}) });
+    const offline = await rates.refresh();
+    assert.equal(offline.error, true);
+    assert.equal(offline.quote.rate, rate);
+  }
+  for (const currency of ['CNY', 'JPY', 'number']) assert.throws(() => convertCurrency(10, 'CNY', currency, 1));
 });
 
 test('requests are shared, refreshed after five minutes, and never include workspace amounts', async () => {
@@ -94,8 +120,17 @@ test('conversion preferences survive backups while legacy and unsupported curren
   cards[2].conversion = true; cards[2].currency = 'EUR';
   const imported = validateWorkspace(JSON.parse(JSON.stringify(workspace)), { freshIds: true });
   assert.deepEqual(imported.boards[0].cards.map(card => card.conversion), [true, true, false, false]);
+  assert.deepEqual(imported.boards[0].cards.map(card => card.conversionTarget), ['BRL', 'USD', null, null]);
   assert.equal(imported.boards[0].cards[0].height, 360);
   assert.equal(imported.boards[0].cards[1].currency, 'BRL');
   delete cards[0].conversion;
   assert.equal(validateWorkspace(workspace).boards[0].cards[0].conversion, false);
+  cards[0].currency = 'BRL'; cards[0].conversion = true; cards[0].conversionTarget = 'CNY';
+  cards[1].currency = 'CNY'; cards[1].conversionTarget = 'USD';
+  const restored = validateWorkspace(JSON.parse(JSON.stringify(workspace)), { freshIds: true }).boards[0].cards;
+  assert.deepEqual(restored.slice(0, 2).map(card => [card.currency, card.conversionTarget]), [['BRL', 'CNY'], ['CNY', 'USD']]);
+  for (const invalid of ['CNY', 'JPY']) {
+    cards[1].conversionTarget = invalid;
+    assert.equal(validateWorkspace(workspace).boards[0].cards[1].conversion, false);
+  }
 });

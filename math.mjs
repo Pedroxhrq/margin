@@ -9,6 +9,20 @@ const numberPatterns = {
 };
 const canonicalNumber = (value, locale) => locale === 'pt-BR' ? value.replaceAll('.', '').replace(',', '.') : value.replaceAll(',', '');
 const groupDigits = (digits, separator) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+export const FORMAT_REVIEW_MESSAGE = 'Review the number separators, then edit the expression or use it as written.';
+export const mentions = source => [...source.matchAll(/@\[(?:\\.|[^\]\\])*\]/g)];
+
+// A generated calculator name can grow after the user has finished writing a formula.
+// Allow its label in addition to the formula budget, including escapes and a duplicate-name suffix.
+const formulaBudget = 1000;
+const maxLabelLength = 2 * 100 + ' · 200'.length;
+const maxExpandedLength = formulaBudget + Math.floor(formulaBudget / 3) * maxLabelLength;
+export function expressionLimit(source) {
+  if (source.length > maxExpandedLength) return maxExpandedLength;
+  if (!source.includes('@[') || !source.includes(']')) return formulaBudget;
+  return mentions(source).reduce((limit, [token]) => limit + Math.min(token.length - 3, maxLabelLength), formulaBudget);
+}
+export const expressionFits = source => source.length <= formulaBudget || source.length <= expressionLimit(source);
 
 /** Group a single pasted literal as text so fractions, exponents and long integers keep every digit. */
 export function formatPastedNumber(text, locale = 'en-US') {
@@ -68,11 +82,25 @@ export function convertExpression(source, from, to) {
   return converted;
 }
 
+export function convertRowFormat(row, from, to) {
+  if (row.needsFormatReview) return 'review';
+  try {
+    row.expression = convertExpression(row.expression, from, to);
+    return 'converted';
+  } catch {
+    // A lone literal which only parses in the new format has one possible reading.
+    const unsigned = row.expression.trim().replace(/^[+−-]/, '');
+    if (unsigned && numberPatterns[to].exec(unsigned)?.[0] === unsigned) return 'retained';
+    row.needsFormatReview = true;
+    return 'review';
+  }
+}
+
 export function evaluateExpression(source, inputLocale = 'en-US', resolveReference) {
   if (typeof source !== 'string') throw new MathInputError('Enter a number or expression.');
   const input = source.trim();
   if (!input) return null;
-  if (input.length > 1000) throw new MathInputError('This expression is too long.');
+  if (!expressionFits(input)) throw new MathInputError('This expression is too long.');
   const tokens = [];
   let offset = 0;
   let referenceIndex = 0;
@@ -140,6 +168,7 @@ export function calculateRows(rows, inputLocale = 'en-US', resolveReference) {
   const results = rows.map((row) => {
     if (row.excluded) return { value: null, error: null };
     try {
+      if (row.needsFormatReview) throw new MathInputError(FORMAT_REVIEW_MESSAGE);
       const value = evaluateExpression(row.expression, inputLocale, resolveReference && ((token, index) => resolveReference(token, row, index)));
       if (value === null) return { value: null, error: null };
       count++;
@@ -158,6 +187,11 @@ export function calculateRows(rows, inputLocale = 'en-US', resolveReference) {
 
 const decimalSeparator = (text, locale) => locale === 'pt-BR' ? text.replace('.', ',') : text;
 export const formatInputNumber = (value, locale = 'en-US') => decimalSeparator(String(value), locale);
+
+export function formatClipboardNumber(value, locale = 'en-US') {
+  // A fourth fractional digit distinguishes 1.234 from a grouped integer in the other format.
+  return formatInputNumber(value, locale).replace(/^-?\d{1,3}[.,]\d{3}(?=e|$)/, '$&0');
+}
 
 const formatters = new Map();
 export function formatNumber(value, currency = 'number', locale = 'en-US') {

@@ -33,6 +33,56 @@ test('keeping both versions preserves the remote workspace and copies only local
   assert.deepEqual(validateWorkspace(merged), merged);
 });
 
+test('remote changes preserve independent undo, redo, and the open typing session', () => {
+  const workspace = initialWorkspace();
+  workspace.boards.push(newBoard('Travel'));
+  const history = createHistory();
+  const capture = () => JSON.stringify(workspace);
+  const baseline = capture();
+  history.push(baseline);
+  workspace.boards[0].description = 'Local first edit';
+  const beforeTyping = capture();
+  workspace.boards[0].description = 'Still typing';
+  const remote = structuredClone(workspace);
+  remote.boards[1].title = 'New trip name';
+  const pending = history.rebase(workspace, remote, beforeTyping);
+  history.push(pending);
+  const undone = history.undo(JSON.stringify(remote));
+  assert.equal(JSON.parse(undone).boards[0].description, 'Local first edit');
+  const earlier = JSON.parse(history.undo(undone));
+  assert.equal(earlier.boards[0].description, JSON.parse(baseline).boards[0].description);
+  assert.equal(earlier.boards[1].title, 'New trip name');
+  const added = newBoard('Remote addition');
+  const next = { ...earlier, boards: [...earlier.boards, added] };
+  history.rebase(earlier, next);
+  const redone = history.redo(JSON.stringify(next));
+  assert.deepEqual(JSON.parse(history.redo(redone)).boards, [...remote.boards, added]);
+});
+
+test('remote replacements skip overlapping whole steps and preserve unrelated older board edits', () => {
+  const a = newBoard('A'), b = newBoard('B'), c = newBoard('C');
+  const workspace = { version: 1, activeBoardId: a.id, boards: [a, b, c] };
+  const history = createHistory();
+  history.push(JSON.stringify(workspace));
+  a.title = 'Local A';
+  history.push(JSON.stringify(workspace));
+  c.title = 'Earlier local C';
+  history.push(JSON.stringify(workspace));
+  b.title = 'Local B';
+  c.title = 'C in the same operation';
+  history.push(JSON.stringify(workspace));
+  workspace.boards.splice(0, 1);
+  workspace.activeBoardId = b.id;
+  const remote = structuredClone(workspace);
+  remote.boards[0].title = 'Remote B';
+  history.rebase(workspace, remote);
+  const restored = history.undo(JSON.stringify(remote));
+  assert.deepEqual(JSON.parse(restored).boards.map(board => board.title), ['Local A', 'Remote B', 'C in the same operation']);
+  const previous = history.undo(restored);
+  assert.deepEqual(JSON.parse(previous).boards.map(board => board.title), ['A', 'Remote B', 'C in the same operation']);
+  assert.equal(history.undo(previous), null);
+});
+
 test('conflict resolution never silently drops boards when the limit is reached', () => {
   const base = initialWorkspace(), local = structuredClone(base), remote = structuredClone(base);
   local.boards[0].title = 'Local edit';

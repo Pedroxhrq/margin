@@ -4,24 +4,42 @@ const RECOVERY_PREFIX = `${STORAGE_KEY}.recovery.`;
 const boardSnapshot = workspace => JSON.stringify(workspace.boards);
 const preferredBoard = (workspace, id) => workspace.boards.some(board => board.id === id) ? id : workspace.activeBoardId;
 
-// Three-way merge at board boundaries. A deletion conflicts with an edit to
-// the same board, and both versions stay available if the board limit is hit.
-export function mergeIndependentBoards(base, local, remote) {
-  const byId = workspace => new Map(workspace.boards.map(board => [board.id, board]));
-  const original = byId(base), saved = byId(remote), mine = byId(local);
-  const merged = new Map(saved);
-  for (const id of new Set([...original.keys(), ...mine.keys()])) {
-    const previous = JSON.stringify(original.get(id));
-    const edited = JSON.stringify(mine.get(id));
-    if (edited === previous) continue;
-    const incoming = JSON.stringify(saved.get(id));
-    if (incoming !== previous && incoming !== edited) return null;
-    if (mine.has(id)) merged.set(id, mine.get(id));
-    else merged.delete(id);
+const byId = workspace => new Map(workspace.boards.map(board => [board.id, board]));
+export function changedBoardIds(before, after) {
+  const previous = byId(before), current = byId(after);
+  const changed = new Set();
+  for (const id of new Set([...previous.keys(), ...current.keys()])) {
+    if (JSON.stringify(previous.get(id)) !== JSON.stringify(current.get(id))) changed.add(id);
   }
-  if (!merged.size || merged.size > 50) return null;
-  const boards = [...merged.values()];
-  return { ...remote, boards, activeBoardId: merged.has(local.activeBoardId) ? local.activeBoardId : boards[0].id };
+  return changed;
+}
+
+export function applyBoardChanges(workspace, source, changed) {
+  const edits = byId(source);
+  const boards = workspace.boards.filter(board => !changed.has(board.id) || edits.has(board.id))
+    .map(board => changed.has(board.id) ? edits.get(board.id) : board);
+  // Restore an added/deleted board beside its original neighbors, even across an undo.
+  let position = boards.length;
+  for (let index = source.boards.length - 1; index >= 0; index--) {
+    const board = source.boards[index];
+    const existing = boards.findIndex(item => item.id === board.id);
+    if (existing >= 0) position = existing;
+    else if (changed.has(board.id)) boards.splice(position, 0, board);
+  }
+  if (!boards.length || boards.length > 50) return null;
+  const activeBoardId = [source.activeBoardId, workspace.activeBoardId].find(id => boards.some(board => board.id === id)) || boards[0].id;
+  return { ...workspace, boards, activeBoardId };
+}
+
+// A shared change is safe only when both tabs arrived at the same version of that board.
+export function mergeIndependentBoards(base, local, remote) {
+  const changed = changedBoardIds(base, local);
+  const incoming = changedBoardIds(base, remote);
+  const mine = byId(local), saved = byId(remote);
+  for (const id of changed) {
+    if (incoming.has(id) && JSON.stringify(mine.get(id)) !== JSON.stringify(saved.get(id))) return null;
+  }
+  return applyBoardChanges(remote, local, changed);
 }
 
 export function combineWorkspaces(base, local, remote, copyTitle = title => `${title} (copy)`) {

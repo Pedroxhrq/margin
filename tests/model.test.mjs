@@ -50,6 +50,8 @@ test('corrupt and unsupported workspaces are rejected', () => {
   invalid.boards[0].cards[0].rows[0].operator = '=';
   invalid.boards[0].cards[0].rows[0].expression = '9'.repeat(1001);
   assert.throws(() => validateWorkspace(invalid));
+  invalid.boards[0].cards[0].rows[0].expression = '@['.repeat(50000);
+  assert.throws(() => validateWorkspace(invalid));
 });
 
 test('unknown fields are dropped and unsafe style fields are normalized', () => {

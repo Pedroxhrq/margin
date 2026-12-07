@@ -1,30 +1,47 @@
-import { calculateRows, MathInputError } from './math.mjs';
+import { calculateRows, MathInputError, mentions } from './math.mjs';
 
+export { mentions };
 export const mentionToken = name => `@[${name.replace(/[\\\]]/g, '\\$&')}]`;
 export const mentionName = token => token.slice(2, -1).replace(/\\(.)/g, '$1');
-export const mentions = source => [...source.matchAll(/@\[(?:\\.|[^\]\\])*\]/g)];
 export function referenceNames(board, untitled = 'Calculator') {
-  const titles = board.cards.map(card => card.title.trim() || untitled);
   const counts = new Map();
-  for (const title of titles) counts.set(title, (counts.get(title) || 0) + 1);
+  for (const card of board.cards) {
+    const title = card.title.trim();
+    for (const label of title ? [title] : new Set(['Calculator', 'Calculadora', untitled])) counts.set(label, (counts.get(label) || 0) + 1);
+  }
   return new Map(board.cards.map((card, index) => {
-    const title = titles[index];
-    return [card.id, counts.get(title) > 1 ? `${title} · ${index + 1}` : title];
+    const title = card.title.trim() || untitled;
+    if (counts.get(title) === 1) return [card.id, title];
+    let ordinal = index + 1;
+    while (counts.has(`${title} · ${ordinal}`)) ordinal += board.cards.length;
+    return [card.id, `${title} · ${ordinal}`];
   }));
 }
 export const referenceName = (board, card) => referenceNames(board).get(card.id);
 const ambiguous = Symbol('ambiguous title');
-function indexNames(board) {
+function indexNames(board, labels = referenceNames(board), portuguese = board.cards.some(card => !card.title.trim()) ? referenceNames(board, 'Calculadora') : labels) {
   const names = new Map();
-  const labels = referenceNames(board);
-  // Untitled labels can appear in pasted or imported formulas in either interface language.
-  const portuguese = board.cards.some(card => !card.title.trim()) ? referenceNames(board, 'Calculadora') : labels;
   for (const card of board.cards) {
-    for (const name of new Set([card.title, labels.get(card.id), portuguese.get(card.id)])) {
+    const title = card.title.trim();
+    const aliases = title ? [card.title, title] : ['Calculator', 'Calculadora'];
+    for (const name of new Set([...aliases, labels.get(card.id), portuguese.get(card.id)])) {
       names.set(name, names.has(name) ? ambiguous : card.id);
     }
   }
   return names;
+}
+
+function bindingsFor(links) {
+  const groups = new Map();
+  for (const { token, target } of links) {
+    if (!groups.has(token)) groups.set(token, []);
+    groups.get(token).push(target);
+  }
+  const bindings = {};
+  for (const [token, targets] of groups) {
+    if (targets.some(Boolean)) bindings[token] = targets.every(id => id === targets[0]) ? targets[0] : targets;
+  }
+  return bindings;
 }
 
 // Legacy bindings store a single ID per label. A list distinguishes repeated
@@ -56,23 +73,52 @@ export function bindReferences(row, board, expression = row.expression, edit = {
       else if (index >= oldEnd) surviving.set(index + newEnd - oldEnd, target);
     }
   }
-  const groups = new Map();
   let names;
-  for (const { 0: token, index } of mentions(expression)) {
+  const links = mentions(expression).map(({ 0: token, index }) => {
     let target = index === edit.start && edit.target ? edit.target : surviving.get(index);
     if (!target) {
       names ??= indexNames(board);
       const match = names.get(mentionName(token));
       target = typeof match === 'string' ? match : null;
     }
-    if (!groups.has(token)) groups.set(token, []);
-    groups.get(token).push(target);
-  }
+    return { token, target };
+  });
   row.expression = expression;
-  row.references = {};
-  for (const [token, targets] of groups) {
-    if (targets.some(Boolean)) row.references[token] = targets.every(id => id === targets[0]) ? targets[0] : targets;
+  row.references = bindingsFor(links);
+}
+
+/** Rewrite each bound occurrence by ID, including old backups and excluded lines. */
+export function refreshReferenceLabels(board, untitled = 'Calculator') {
+  const labels = referenceNames(board);
+  const localLabels = board.cards.some(card => !card.title.trim()) ? referenceNames(board, 'Calculadora') : labels;
+  const names = indexNames(board, labels, localLabels);
+  const changed = new Set();
+  for (const card of board.cards) for (const row of card.rows) {
+    if (!row.expression.includes('@[')) continue;
+    let offset = 0, expression = '', dirty = false;
+    const links = rowMentions(row).map(link => {
+      const name = mentionName(link.token);
+      const id = link.target || names.get(name);
+      const target = typeof id === 'string' ? id : null;
+      let token = link.token;
+      if (labels.has(target)) {
+        const english = labels.get(target), portuguese = localLabels.get(target);
+        // Keep the language of an existing untitled label when switching the UI language.
+        const label = name === portuguese || (name !== english && untitled === 'Calculadora') ? portuguese : english;
+        token = mentionToken(label);
+      }
+      expression += row.expression.slice(offset, link.index) + token;
+      offset = link.index + link.token.length;
+      if (token !== link.token || target !== (link.target ?? null)) dirty = true;
+      return { token, target };
+    });
+    if (dirty) {
+      row.expression = expression + row.expression.slice(offset);
+      row.references = bindingsFor(links);
+      changed.add(card);
+    }
   }
+  return changed;
 }
 
 /** Keep both directions of the graph so editing a source invalidates its dependents. */
@@ -137,7 +183,7 @@ export function createBoardCalculator(board) {
   return {
     results,
     updateCard: card => update([card]),
-    titlesChanged() { names = indexNames(board); return update([...unbound]); }
+    titlesChanged(relabeled = []) { names = indexNames(board); return update(new Set([...unbound, ...relabeled])); }
   };
 }
 

@@ -1,8 +1,7 @@
-import { convertExpression, formatInputNumber, formatNumber as formatValue, numberPasteEdit } from './math.mjs';
-import { createBoardCalculator } from './references.mjs';
+import { convertRowFormat, expressionFits, expressionLimit, FORMAT_REVIEW_MESSAGE, formatClipboardNumber, formatInputNumber, formatNumber as formatValue, numberPasteEdit } from './math.mjs';
+import { createBoardCalculator, refreshReferenceLabels } from './references.mjs';
 import { createMentionPicker } from './mentions.mjs';
 import { createColumnResizer } from './columns.mjs';
-import { createLineReorder } from './line-order.mjs';
 import { autosize, autosizeCard } from './card-layout.mjs';
 import { menuOption, positionPopover, symbolPreview } from './menu-options.mjs';
 import { COLORS, CURRENCIES, CARD_WIDTH, BASE_CANVAS_SCALE, uid, newRow, newCard, newBoard, initialWorkspace, validateWorkspace } from './model.mjs';
@@ -14,7 +13,7 @@ import { createWorkspaceStore } from './storage.mjs';
 import { downloadWorkspace, readBackup } from './backups.mjs';
 import { createCanvasController } from './canvas.mjs';
 import { conversionButton, conversionPanel, createCurrencyConversion } from './currency-conversion.mjs';
-import { oppositeCurrency } from './exchange-rates.mjs';
+import { exchangeSymbols, ratePair } from './exchange-rates.mjs';
 
 const h = (source, values) => escape(t(source, values));
 const formatNumber = (value, currency = 'number') => formatValue(value, currency, board().inputLocale);
@@ -58,13 +57,18 @@ let recoveryList = [];
 const store = createWorkspaceStore({
   create: () => initialWorkspace(t, getLocale()), getState: () => state,
   copyTitle: name => t('{name} (copy)', { name: name || t('Untitled board') }),
-  canReceive: () => !canvasController.active && !columns.active && !lineReorder.active && !dialog.open,
+  canReceive: () => !canvasController.active && !columns.active && !dialog.open,
   applyRemote(next, { preserveHistory = false, keepBoard = false } = {}) {
-    if (preserveHistory) checkpoint();
-    else { editSession = null; history.clear(); }
     const previous = board();
     const current = keepBoard && next.boards.find(item => item.id === previous.id);
-    state = { ...next, activeBoardId: current ? current.id : next.activeBoardId };
+    const incoming = { ...next, activeBoardId: current ? current.id : next.activeBoardId };
+    if (preserveHistory) checkpoint();
+    else if (keepBoard) {
+      const before = history.rebase(state, incoming, editSession?.before);
+      if (before) editSession.before = before;
+      else editSession = null;
+    } else { editSession = null; history.clear(); }
+    state = incoming;
     if (current && JSON.stringify(previous) === JSON.stringify(current)) {
       // Keep the live model backing the calculator and any focused field.
       state.boards = next.boards.map(item => item === current ? previous : item);
@@ -169,13 +173,6 @@ function toast(message, { actionLabel, action, duration = 4200, values, region =
 }
 
 const copyToast = $('#copy-toast');
-const canvasControls = $('.canvas-controls');
-const copyLayout = new ResizeObserver(() => {
-  const notice = copyToast.getBoundingClientRect();
-  const controls = canvasControls.getBoundingClientRect();
-  copyToast.classList.toggle('below-controls', notice.width > 0 && controls.width > 0 && notice.left < controls.right + 8);
-});
-for (const element of [canvas, canvasControls, copyToast]) copyLayout.observe(element);
 
 function announce(message) { $('#announcer').textContent = ''; requestAnimationFrame(() => { $('#announcer').textContent = t(message); }); }
 
@@ -185,18 +182,17 @@ function renderSidebar() {
 }
 
 const operationSymbol = value => ({ '=': '=', '+': '+', '-': '−', '*': '×', '/': '÷' })[value];
-function rowMarkup(row, index, rows) {
+function rowMarkup(row, index) {
   const excludedId = `excluded-${row.id}`;
   const stateDescription = row.excluded ? `aria-describedby="${excludedId}"` : '';
-  const optionsTitle = rows.length === 1 ? 'Line options' : 'Line options · drag to reorder';
   return `<div class="calculation-row${row.excluded ? ' is-excluded' : ''}" data-row="${row.id}">
     <button class="row-operator" data-field="operator" data-action="operator-menu" data-operation="${row.operator}" aria-haspopup="dialog" aria-label="${h('Line {number} operation', { number: index + 1 })}" ${stateDescription}>${operationSymbol(row.operator)}</button>
-    <div class="expression-cell"><textarea class="expression-input" data-field="expression" aria-label="${h('Line {number} expression', { number: index + 1 })}" aria-describedby="error-${row.id}${row.excluded ? ' ' + excludedId : ''}" placeholder="0" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1000" rows="1">
+    <div class="expression-cell"><textarea class="expression-input" data-field="expression" aria-label="${h('Line {number} expression', { number: index + 1 })}" aria-describedby="error-${row.id}${row.excluded ? ' ' + excludedId : ''}" placeholder="0" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="${expressionLimit(row.expression)}" rows="1">
 ${escape(row.expression)}</textarea><span class="line-result" hidden></span></div>
     <span class="row-divider" data-column-resize aria-hidden="true"></span><textarea class="annotation-input" data-field="annotation" aria-label="${h('Line {number} annotation', { number: index + 1 })}" ${stateDescription} title="${escape(row.annotation)}" placeholder="${h('A little context…')}" maxlength="300" rows="1">${escape(row.annotation)}</textarea>
-    <button class="row-options" data-action="line-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="${h('Options for line {number}', { number: index + 1 })}" title="${h(optionsTitle)}" ${rows.length > 1 ? 'aria-keyshortcuts="ArrowUp ArrowDown"' : ''} ${stateDescription}>${icon('more')}</button>
+    <button class="row-options" data-action="line-menu" aria-haspopup="dialog" aria-expanded="false" aria-label="${h('Options for line {number}', { number: index + 1 })}" title="${h('Line options')}" ${stateDescription}>${icon('more')}</button>
     ${row.excluded ? `<span class="sr-only" id="${excludedId}">${h('Excluded from total')}</span>` : ''}
-    <span class="row-error" id="error-${row.id}" hidden></span>
+    <div class="row-error" hidden><span id="error-${row.id}"></span>${row.needsFormatReview ? ` <button class="confirm-format" data-action="confirm-format">${h('Use as written')}</button>` : ''}</div>
   </div>`;
 }
 
@@ -238,21 +234,32 @@ function updateCalculation(card) {
   if (!element.style.zIndex) element.style.zIndex = ++maxZ;
   const calculation = calculationFor(card);
   const rowElements = $$('.calculation-row', element);
+  let relabeled = false;
   calculation.results.forEach((result, index) => {
+    const row = card.rows[index];
     const rowElement = rowElements[index];
     const errorElement = $('.row-error', rowElement);
     const resultElement = $('.line-result', rowElement);
     const input = $('.expression-input', rowElement);
-    const errorText = result.error ? t(result.error) : '';
-    if (errorElement.textContent !== errorText) errorElement.textContent = errorText;
-    errorElement.hidden = !result.error;
-    rowElement.classList.toggle('invalid', Boolean(result.error));
-    input.setAttribute('aria-invalid', String(Boolean(result.error)));
+    if (input.value !== row.expression) {
+      input.value = row.expression;
+      input.maxLength = expressionLimit(row.expression);
+      relabeled = true;
+    }
+    const error = row.needsFormatReview ? FORMAT_REVIEW_MESSAGE : result.error;
+    const errorText = error ? t(error) : '';
+    if (errorElement.firstElementChild.textContent !== errorText) errorElement.firstElementChild.textContent = errorText;
+    errorElement.hidden = !error;
+    const confirm = $('.confirm-format', errorElement);
+    if (confirm) confirm.hidden = !row.needsFormatReview;
+    rowElement.classList.toggle('invalid', Boolean(error));
+    input.setAttribute('aria-invalid', String(Boolean(error)));
     const isExpression = /[@+*/^%()×÷]|[\d)]\s*[-−]/.test(card.rows[index].expression);
     resultElement.hidden = result.value === null || Boolean(result.error) || !isExpression;
     const lineText = resultElement.hidden ? '' : `= ${formatNumber(result.value)}`;
     if (resultElement.textContent !== lineText) resultElement.textContent = lineText;
   });
+  if (relabeled) autosizeCard(element);
   const total = $('.total-value', element);
   const formatted = calculation.hasError ? t('Check a line') : formatNumber(calculation.total, card.currency);
   if (total.textContent !== formatted) total.textContent = formatted;
@@ -269,12 +276,11 @@ function recalculate(card) {
 const mentions = createMentionPicker({ board, calculationFor, closePopover });
 const columns = createColumnResizer({ world, cardById, snapshot, finishEdit, pushHistory, saveSoon, closePopover, afterGesture: store.resume });
 function suppressNextClick() { suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); }
-const lineReorder = createLineReorder({ world, closePopover, moveLine, suppressNextClick, afterGesture: store.resume });
 const renderCards = createCardRenderer(world, cardMarkup);
 const canvasController = createCanvasController({
   canvas, world, board, cardElement, isStacked, snapshot, finishEdit, closePopover,
   zoomWithWheel: () => appearance.zoomWithWheel,
-  editingLayout: () => columns.active || lineReorder.active,
+  editingLayout: () => columns.active,
   checkpoint, pushHistory, saveSoon, renderWorld, announce, toast,
   selectCard(id, element) { selectedId = id; element.style.zIndex = ++maxZ; },
   suppressNextClick, afterGesture: store.resume
@@ -282,6 +288,7 @@ const canvasController = createCanvasController({
 const { setCardSize, applyCamera, zoomTo, stepZoom, fit, tidy, setTool, endGesture } = canvasController;
 function renderWorld() {
   mentions.close();
+  refreshReferenceLabels(board(), t('Calculator'));
   calculations = createBoardCalculator(board());
   canvas.classList.toggle('list-view', board().view === 'list');
   renderCards(board().cards, `${getLanguage()}:${board().inputLocale}:${isStacked()}`);
@@ -380,7 +387,7 @@ function addRow(cardId, afterId) {
 function linkTotal(cardId) {
   const input = $$('.expression-input', cardElement(cardId)).at(-1);
   const value = input.value + (input.value.trim() ? ' + @' : '@');
-  if (value.length > 1000) return toast('This expression is too long.');
+  if (!expressionFits(value)) return toast('This expression is too long.');
   input.focus(); input.value = value;
   input.setSelectionRange(value.length, value.length);
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -421,10 +428,6 @@ function moveLine(cardId, rowId, destination) {
   revealInCard(handle);
   saveSoon();
   announce(t('Line moved to position {number} of {count}.', { number: to + 1, count: card.rows.length }));
-}
-function moveLineBy(cardId, rowId, offset) {
-  const index = cardById(cardId)?.rows.findIndex(row => row.id === rowId);
-  if (index >= 0) moveLine(cardId, rowId, index + offset);
 }
 function lineMenu(anchor, cardId, rowId) {
   const rows = cardById(cardId).rows;
@@ -585,19 +588,25 @@ function cardMenu(anchor, cardId) {
   ].join(''), 'Calculator options');
 }
 
+const currencyNames = { number: 'Plain number', USD: 'US dollar', BRL: 'Brazilian real', CNY: 'Chinese yuan', EUR: 'Euro', GBP: 'Pound sterling', JPY: 'Japanese yen' };
 function conversionMenu(cardId, trigger) {
   const card = cardById(cardId);
   const anchor = trigger.closest('[data-card]') ? trigger : $('.conversion-button', cardElement(cardId));
-  openPopover(anchor, `conversion-${cardId}`, `<div class="menu-label">${h('Currency conversion')}</div><p class="menu-explanation">${h('Choose a direction, then click Convert below the total.')}</p>${[['BRL', 'R$ → US$', 'Total in Brazilian reais'], ['USD', 'US$ → R$', 'Total in US dollars']].map(([from, label, description]) => choice('set-conversion', label, description, card.conversion && card.currency === from, `data-card-id="${cardId}" data-currency="${from}"`)).join('')}<p class="menu-explanation">${h('Uses the latest available market midpoint. Fees and taxes are not included.')}</p>${card.conversion ? menuItem('remove-conversion', 'Remove conversion', 'close', `data-card-id="${cardId}"`) : ''}`, 'Currency conversion');
+  const currencies = Object.keys(exchangeSymbols);
+  const options = currencies.flatMap(from => currencies.filter(to => ratePair(from, to)).map(to =>
+    choice('set-conversion', `${exchangeSymbols[from]} → ${exchangeSymbols[to]}`, `${t(currencyNames[from])} → ${t(currencyNames[to])}`,
+      card.conversion && card.currency === from && card.conversionTarget === to, `data-card-id="${cardId}" data-currency="${from}" data-to="${to}"`)));
+  openPopover(anchor, `conversion-${cardId}`, `<div class="menu-label">${h('Currency conversion')}</div><p class="menu-explanation">${h('Choose a direction, then click Convert below the total.')}</p>${options.join('')}<p class="menu-explanation">${h('Uses the latest available market midpoint. Fees and taxes are not included.')}</p>${card.conversion ? menuItem('remove-conversion', 'Remove conversion', 'close', `data-card-id="${cardId}"`) : ''}`, 'Currency conversion');
 }
 
-function setConversion(id, from) {
+function setConversion(id, from, to) {
   const card = cardById(id);
-  if (!card || (from && !oppositeCurrency(from))) return;
+  if (!card || (from && !ratePair(from, to))) return;
   checkpoint();
   selectedId = id;
   conversion.clear(id);
   card.conversion = Boolean(from);
+  card.conversionTarget = to ?? null;
   if (from) card.currency = from;
   setCardSize(card, card.width, card.height);
   $('.currency-select span', cardElement(id)).textContent = card.currency === 'number' ? t('NUMBER') : card.currency;
@@ -612,16 +621,18 @@ function choice(action, label, description, selected, attributes, preview = icon
     attributes: `data-action="${action}" ${attributes}` });
 }
 function currencyMenu(anchor, id) {
-  const names = { number: 'Plain number', USD: 'US dollar', BRL: 'Brazilian real', EUR: 'Euro', GBP: 'Pound sterling', JPY: 'Japanese yen' };
-  const symbols = { number: '#', USD: '$', BRL: 'R$', EUR: '€', GBP: '£', JPY: '¥' };
-  openPopover(anchor, `currency-${id}`, `<div class="menu-label">${h('Number format')}</div>${CURRENCIES.map(value => choice('set-currency', value === 'number' ? 'NUMBER' : value, names[value], cardById(id).currency === value, `data-card-id="${id}" data-currency="${value}"`, symbolPreview(symbols[value]))).join('')}`, 'Number format');
+  const symbols = { ...exchangeSymbols, number: '#', USD: '$', EUR: '€', GBP: '£', JPY: '¥' };
+  openPopover(anchor, `currency-${id}`, `<div class="menu-label">${h('Number format')}</div>${CURRENCIES.map(value => choice('set-currency', value === 'number' ? 'NUMBER' : value, currencyNames[value], cardById(id).currency === value, `data-card-id="${id}" data-currency="${value}"`, symbolPreview(symbols[value]))).join('')}`, 'Number format');
 }
 function setCurrency(id, value) {
   if (!CURRENCIES.includes(value)) return;
   const card = cardById(id);
   if (card.currency !== value) {
-    checkpoint(); card.currency = value; conversion.clear(id);
-    if (!oppositeCurrency(value)) card.conversion = false;
+    checkpoint();
+    const target = value === card.conversionTarget ? card.currency : card.conversionTarget;
+    card.conversion = card.conversion && Boolean(ratePair(value, target));
+    card.conversionTarget = card.conversion ? target : null;
+    card.currency = value; conversion.clear(id);
     $('.currency-select span', cardElement(id)).textContent = value === 'number' ? t('NUMBER') : value;
     updateCalculation(card); saveSoon();
   }
@@ -658,16 +669,25 @@ function inputFormatMenu(anchor) {
 }
 function setInputFormat(locale) {
   if (!['en-US', 'pt-BR'].includes(locale) || locale === board().inputLocale) return;
-  let retained = false;
-  const expressions = board().cards.map(card => card.rows.map(row => {
-    try { return convertExpression(row.expression, board().inputLocale, locale); }
-    catch { retained = true; return row.expression; }
-  }));
-    checkpoint();
-    board().cards.forEach((card, index) => card.rows.forEach((row, rowIndex) => { row.expression = expressions[index][rowIndex]; }));
-    board().inputLocale = locale;
-    renderWorld(); saveSoon();
-    toast(retained ? 'Number format changed. Unrecognized numbers were kept as typed; review the highlighted lines.' : 'Number format changed. Your calculation values are unchanged.', { duration: retained ? 8000 : 4200 });
+  checkpoint();
+  const results = new Set();
+  for (const card of board().cards) for (const row of card.rows) results.add(convertRowFormat(row, board().inputLocale, locale));
+  board().inputLocale = locale;
+  renderWorld(); saveSoon();
+  if (results.has('review')) toast('Number format changed. Unrecognized numbers were kept as typed; review the highlighted lines.', { duration: 8000 });
+  else if (results.has('retained')) toast('Number format changed. Numbers already in the new format were kept as typed.');
+  else toast('Number format changed. Your calculation values are unchanged.');
+}
+
+function confirmFormat(cardId, rowId) {
+  const card = cardById(cardId);
+  const row = card?.rows.find(item => item.id === rowId);
+  if (!row?.needsFormatReview) return;
+  checkpoint();
+  row.needsFormatReview = false;
+  renderCardRows(card);
+  $(`[data-row="${rowId}"] .expression-input`, cardElement(cardId)).focus({ preventScroll: true });
+  saveSoon();
 }
 
 function updateSyncNotice() {
@@ -827,7 +847,7 @@ async function copyConverted(id) {
   if (converted) await copyNumber(converted.value, converted.currency);
 }
 async function copyNumber(total, currency) {
-  const value = formatInputNumber(total, board().inputLocale);
+  const value = formatClipboardNumber(total, board().inputLocale);
   try {
     if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
     else {
@@ -901,6 +921,7 @@ document.addEventListener('click', (event) => {
     case 'toggle-line': toggleLine(cardId, rowId); break;
     case 'move-line': moveLine(cardId, rowId, Number(target.dataset.destination)); break;
     case 'delete-row': deleteRow(cardId, rowId); break;
+    case 'confirm-format': confirmFormat(cardId, rowId); break;
     case 'card-menu': cardMenu(target, cardId); break;
     case 'theme-menu': themeMenu(target); break;
     case 'set-theme': setTheme(target.dataset.themeId); break;
@@ -913,7 +934,7 @@ document.addEventListener('click', (event) => {
     case 'delete-card': deleteCard(cardId); break;
     case 'copy-total': copyTotal(cardId); break;
     case 'conversion-menu': conversionMenu(cardId, target); break;
-    case 'set-conversion': setConversion(cardId, target.dataset.currency); break;
+    case 'set-conversion': setConversion(cardId, target.dataset.currency, target.dataset.to); break;
     case 'remove-conversion': setConversion(cardId); break;
     case 'convert-currency': conversion.convert(cardById(cardId)); break;
     case 'currency-menu': currencyMenu(target, cardId); break;
@@ -986,6 +1007,12 @@ world.addEventListener('paste', event => {
   if (!input.matches('.expression-input') || !event.clipboardData) return;
   const text = event.clipboardData.getData('text/plain');
   const start = input.selectionStart, end = input.selectionEnd;
+  if (text.includes('@[') || input.value.includes('@[')) {
+    const pasted = input.value.slice(0, start) + text + input.value.slice(end);
+    const limit = expressionLimit(pasted);
+    if (pasted.length > limit) { event.preventDefault(); toast('This expression is too long.'); return; }
+    input.maxLength = limit;
+  }
   const space = input.maxLength - (input.value.length - (end - start));
   if (text.length > space) {
     if (/^\s*[+\-−]?[\d.,]+(?:[eE][+-]?\d+)?\s*$/.test(text)) {
@@ -1030,14 +1057,25 @@ document.addEventListener('input', (event) => {
       const row = card.rows.find((item) => item.id === rowId);
       if (field === 'annotation') { row.annotation = input.value; input.title = input.value; autosize(input); }
       if (field === 'expression') {
+        const limit = expressionLimit(input.value);
+        // Removing a link delimiter also removes its label allowance. Keep the last
+        // storable expression if a native edit would exceed the remaining budget.
+        if (input.value.length > limit) {
+          const caret = input.selectionStart;
+          input.value = row.expression;
+          input.setSelectionRange(caret, caret);
+          return toast('This expression is too long.');
+        }
         mentions.updateRow(input, row, event.inputType);
+        input.maxLength = limit;
         recalculate(card); autosizeCard(element); mentions.show(input);
       }
     } else if (field === 'title' || field === 'description') {
       card[field] = input.value;
       if (field === 'description') autosize(input);
       if (field === 'title') {
-        calculations.titlesChanged().forEach(updateCalculation);
+        const relabeled = refreshReferenceLabels(board(), t('Calculator'));
+        calculations.titlesChanged(relabeled).forEach(updateCalculation);
         element.setAttribute('aria-label', input.value || t('Untitled calculation'));
         $('.drag-handle', element).setAttribute('aria-label', t('Move {name}; use arrow keys', { name: input.value || t('calculator') }));
         $('.resize-handle', element).setAttribute('aria-label', t('Resize {name}; use arrow keys', { name: input.value || t('calculator') }));
@@ -1097,15 +1135,14 @@ document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   const mod = event.ctrlKey || event.metaKey;
   if (event.key === 'Escape') {
-    if (lineReorder.active) { event.preventDefault(); lineReorder.end(true); }
-    else if (canvasController.active) { event.preventDefault(); endGesture(true); }
+    if (canvasController.active) { event.preventDefault(); endGesture(true); }
     else if (!popover.hidden) { event.preventDefault(); closePopover(true); }
     else if ($('#app').classList.contains('sidebar-open')) { setSidebar(false); $('[data-action="toggle-sidebar"]').focus(); }
     else if (!dialog.open && editing) target.blur();
     return;
   }
   if (dialog.open) return;
-  if (canvasController.active || columns.active || lineReorder.active) { event.preventDefault(); return; }
+  if (canvasController.active || columns.active) { event.preventDefault(); return; }
   if (!popover.hidden && popover.contains(target)) {
     const moveGroup = ['ArrowLeft', 'ArrowRight'].includes(event.key) && target.closest('.line-moves');
     if (moveGroup || ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
@@ -1131,11 +1168,6 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (editing) return;
-  if (target.matches('.row-options') && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-    event.preventDefault();
-    moveLineBy(target.closest('[data-card]').dataset.card, target.closest('[data-row]').dataset.row, event.key === 'ArrowUp' ? -1 : 1);
-    return;
-  }
   if (canvasController.handleKey(event)) return;
   if (mod && key === 'z') { event.preventDefault(); event.shiftKey ? redo() : undo(); }
   else if (mod && key === 'y') { event.preventDefault(); redo(); }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newBoard, newCard, newRow, validateWorkspace } from '../model.mjs';
-import { calculateBoard, createBoardCalculator, mentionToken, mentionName, bindReferences, referenceName } from '../references.mjs';
+import { calculateBoard, createBoardCalculator, mentionToken, mentionName, bindReferences, referenceName, refreshReferenceLabels } from '../references.mjs';
 import { convertExpression } from '../math.mjs';
 
 function setup() {
@@ -129,7 +129,8 @@ test('reused mention labels preserve the selected occurrence through edits and b
   assert.equal(calculateBoard(board).get(sum.id).total, 150);
   const file = { version: 1, activeBoardId: board.id, boards: [board] };
   const copy = validateWorkspace(file, { freshIds: true }).boards[0];
-  assert.deepEqual(copy.cards[2].rows[0].references[token], [copy.cards[1].id, copy.cards[0].id]);
+  assert.equal(copy.cards[2].rows[0].expression, '@[Budget] - @[Last year]');
+  assert.deepEqual(copy.cards[2].rows[0].references, { '@[Budget]': copy.cards[1].id, '@[Last year]': copy.cards[0].id });
   assert.equal(calculateBoard(copy).get(copy.cards[2].id).total, 150);
   bindReferences(row, board, token, { start: 0, end: token.length + 3, caret: 0 });
   assert.equal(calculateBoard(board).get(sum.id).total, 100);
@@ -137,6 +138,41 @@ test('reused mention labels preserve the selected occurrence through edits and b
   assert.deepEqual(row.references[token], [old.id, current.id]);
   bindReferences(row, board, token, { start: token.length, end: both.length, caret: token.length });
   assert.equal(row.references[token], old.id);
+});
+
+test('renamed links round-trip as text through duplicate titles, literal suffixes and escapes', () => {
+  const { board, a, b } = setup();
+  const other = newCard({ title: 'Budget' });
+  board.cards.push(other, newCard({ title: 'Budget · 1' }));
+  a.title = 'Budget';
+  refreshReferenceLabels(board);
+  const row = b.rows[0];
+  assert.notEqual(referenceName(board, a), 'Budget · 1');
+  assert.equal(row.expression, mentionToken(referenceName(board, a)) + ' × 20%');
+  const pasted = newRow('=');
+  bindReferences(pasted, board, row.expression);
+  assert.deepEqual(pasted.references, row.references);
+  a.title = 'Tax ] \\ 1.23';
+  row.excluded = true;
+  refreshReferenceLabels(board);
+  assert.equal(row.expression, mentionToken(a.title) + ' × 20%');
+  assert.equal(row.references[mentionToken(a.title)], a.id);
+});
+
+test('expanding repeated linked titles preserves the entire formula and its backup', () => {
+  const { board, a, b } = setup();
+  const row = b.rows[0];
+  const original = Array(80).fill('@[Income]').join(' + ');
+  bindReferences(row, board, original);
+  a.title = ']'.repeat(100);
+  refreshReferenceLabels(board);
+  assert.equal(row.expression, Array(80).fill(mentionToken(a.title)).join(' + '));
+  assert.ok(row.expression.length > 1000);
+  const result = calculateBoard(board).get(b.id);
+  assert.equal(result.hasError, false);
+  const copy = validateWorkspace({ version: 1, activeBoardId: board.id, boards: [board] }, { freshIds: true }).boards[0];
+  assert.equal(copy.cards[1].rows[0].expression, row.expression);
+  assert.equal(calculateBoard(copy).get(copy.cards[1].id).total, result.total);
 });
 
 test('incremental edits invalidate transitive readers and recover after cycles and ambiguous titles', () => {
