@@ -1004,7 +1004,32 @@ document.addEventListener('click', (event) => {
   }
 });
 
-document.addEventListener('pointerdown', () => { document.documentElement.dataset.inputMode = 'pointer'; }, true);
+let pressedTouchControl = null;
+function releaseTouchControl() {
+  pressedTouchControl?.removeAttribute('data-touch-pressed');
+  pressedTouchControl = null;
+}
+document.addEventListener('pointerdown', event => {
+  if (!event.isPrimary) return;
+  const root = document.documentElement;
+  const touch = event.pointerType === 'touch';
+  root.dataset.inputMode = 'pointer';
+  root.toggleAttribute('data-touch-input', touch);
+  releaseTouchControl();
+  if (touch) {
+    pressedTouchControl = event.target.closest('button:enabled, summary');
+    pressedTouchControl?.setAttribute('data-touch-pressed', '');
+  }
+}, true);
+for (const type of ['pointerup', 'pointercancel']) {
+  document.addEventListener(type, event => {
+    if (event.pointerType === 'touch' && event.isPrimary) releaseTouchControl();
+  }, true);
+}
+window.addEventListener('blur', releaseTouchControl);
+document.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'touch') document.documentElement.removeAttribute('data-touch-input');
+}, { capture: true, passive: true });
 document.addEventListener('pointerdown', (event) => {
   if (!popover.hidden && !popover.contains(event.target) && !popoverAnchor?.contains(event.target)) closePopover();
   const element = event.target.closest('[data-card]');

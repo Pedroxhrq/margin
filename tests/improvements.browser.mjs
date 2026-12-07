@@ -401,6 +401,73 @@ try {
     await context.close();
   });
 
+  await check('mobile buttons release their tap highlight and keep menu selections visible', async () => {
+    const { context, page } = await open(initialWorkspace(), { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: engine !== 'firefox' });
+    const appearance = button => button.evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.backgroundColor, style.color, style.borderTopColor, style.opacity, style.filter, style.transform, style.outlineStyle];
+    });
+    const toggle = page.locator('.board-details-toggle');
+    const resting = await appearance(toggle);
+    await toggle.tap();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(await appearance(toggle), resting);
+
+    const calculator = card(page), popover = page.locator('#popover');
+    for (const button of [page.locator('.theme-button'), page.locator('.input-format-button'), calculator.locator('.card-menu-button'),
+      calculator.locator('.row-operator').first(), calculator.locator('.row-options').first(), calculator.locator('.currency-select')]) {
+      const before = await appearance(button);
+      await button.tap();
+      assert.ok(await popover.isVisible());
+      if (await button.getAttribute('data-action') === 'line-menu') assert.notDeepEqual(await appearance(button), before);
+      await button.tap();
+      assert.ok(await popover.isHidden());
+      assert.deepEqual(await appearance(button), before, await button.getAttribute('data-action'));
+    }
+
+    await page.locator('.theme-button').tap();
+    await popover.locator('[data-theme-id="latte"]').tap();
+    await page.locator('.theme-button').tap();
+    const selected = popover.locator('[data-theme-id="latte"]');
+    assert.equal(await selected.getAttribute('aria-pressed'), 'true');
+    assert.ok(await selected.locator('.option-check').isVisible());
+    await page.locator('.theme-button').tap();
+
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }));
+    const copy = calculator.locator('.copy-total'), beforeCopy = await appearance(copy);
+    await copy.tap();
+    assert.ok(await page.locator('#copy-toast').isVisible());
+    assert.deepEqual(await appearance(copy), beforeCopy);
+    await page.locator('.sidebar-toggle').focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await toggle.evaluate(node => node === document.activeElement && getComputedStyle(node).outlineStyle === 'solid'));
+    await context.close();
+  });
+
+  if (engine === 'chromium') await check('touch and mouse buttons recover after release, cancellation and switching inputs', async () => {
+    const { context, page } = await open();
+    const toggle = page.locator('.board-details-toggle');
+    const background = () => toggle.evaluate(node => getComputedStyle(node).backgroundColor);
+    const feedback = () => toggle.evaluate(node => getComputedStyle(node).filter);
+    const resting = await background();
+    await toggle.hover();
+    const hovered = await background();
+    assert.notEqual(hovered, resting);
+    const box = await toggle.boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const session = await context.newCDPSession(page);
+    for (const end of ['touchCancel', 'touchEnd']) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      assert.notEqual(await feedback(), 'none', 'The button should respond while the finger is down');
+      await session.send('Input.dispatchTouchEvent', { type: end, touchPoints: [] });
+      assert.equal(await feedback(), 'none');
+      assert.equal(await background(), resting);
+      assert.equal(await toggle.getAttribute('aria-expanded'), String(end === 'touchCancel'));
+    }
+    await page.mouse.move(x + 1, y);
+    assert.equal(await background(), hovered);
+    await context.close();
+  });
+
   await check('mobile board details collapse independently, remember the choice and reopen for renaming', async () => {
     const { context, page } = await open(initialWorkspace(), { viewport: { width: 320, height: 720 }, hasTouch: true });
     const details = page.locator('#board-details'), toggle = page.locator('.board-details-toggle');
@@ -497,7 +564,9 @@ try {
     const expandedHeight = (await canvas.boundingBox()).height;
     const original = await stored(page);
     await checkBoardActions(page);
+    const restingBackground = await toggle.evaluate(node => getComputedStyle(node).backgroundColor);
     await toggle.hover();
+    assert.notEqual(await toggle.evaluate(node => getComputedStyle(node).backgroundColor), restingBackground);
     const barBox = await page.locator('.topbar').boundingBox(), nameBox = await toggle.boundingBox();
     const clearance = Math.min(nameBox.y - barBox.y, barBox.y + barBox.height - nameBox.y - nameBox.height);
     assert.ok(clearance >= 5, 'The board-name hover highlight needs space above and below');
