@@ -366,6 +366,7 @@ body.is-dragging,body.is-dragging *{cursor:grabbing!important;user-select:none!i
   max-width:100%;
   transform:none;
   overflow-wrap:anywhere;
+  animation-fill-mode:both;
 }
 .toast-action{color:var(--primary);font-weight:600;font-size:12px;white-space:nowrap;padding:0 4px}
 .toast .icon{width:14px;height:14px;color:var(--green)}

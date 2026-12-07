@@ -21,6 +21,7 @@ const canvas = $('#canvas');
 const world = $('#board-world');
 const popover = $('#popover');
 const dialog = $('#dialog');
+const copyToast = $('#copy-toast');
 const mobile = window.matchMedia('(max-width: 760px)');
 const appearanceKey = 'margin.appearance.v1';
 const tabBoardKey = 'margin.activeBoard.v1';
@@ -164,15 +165,28 @@ function hideToast() {
   if (currentToast) currentToast.region.hidden = true;
   currentToast = null;
 }
+async function dismissToast(notice) {
+  if (notice.region === copyToast) {
+    const [motion] = copyToast.getAnimations();
+    if (motion) {
+      motion.reverse();
+      try { await motion.finished; } catch { /* Replacing the notice or enabling reduced motion cancels the animation. */ }
+    }
+  }
+  if (currentToast === notice) hideToast();
+}
 function toast(message, { actionLabel, action, duration = 4200, values, region = $('#toast') } = {}) {
-  hideToast();
+  if (currentToast?.region === region) clearTimeout(toastTimer);
+  else hideToast();
   currentToast = { region, message, actionLabel, action, values };
   renderToast();
   region.hidden = false;
-  toastTimer = setTimeout(hideToast, duration);
+  if (region === copyToast) {
+    const [motion] = copyToast.getAnimations();
+    motion?.updatePlaybackRate(1);
+  }
+  toastTimer = setTimeout(dismissToast, duration, currentToast);
 }
-
-const copyToast = $('#copy-toast');
 
 function announce(message) { $('#announcer').textContent = ''; requestAnimationFrame(() => { $('#announcer').textContent = t(message); }); }
 

@@ -162,6 +162,33 @@ try {
     await context.close();
   });
 
+  await check('copy confirmation reverses its entrance, refreshes during dismissal, and respects reduced motion', async () => {
+    const { context, page } = await open(undefined, { reducedMotion: 'no-preference' });
+    await page.clock.install();
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} } }));
+    const buttons = page.locator('.copy-total');
+    const notice = page.locator('#copy-toast');
+    await buttons.first().click();
+    const entrance = await notice.evaluateHandle(node => node.getAnimations()[0]);
+    assert.equal(await entrance.evaluate(async motion => { await motion.finished; return motion.playbackRate; }), 1);
+
+    await page.clock.fastForward(4200);
+    assert.equal(await entrance.evaluate(async motion => { await motion.ready; return motion.playbackRate; }), -1);
+    await buttons.nth(1).dispatchEvent('click');
+    assert.equal(await notice.textContent(), '$760.00 copied.');
+    assert.equal(await entrance.evaluate(async motion => { await motion.finished; return motion.playbackRate; }), 1);
+    assert.equal(await notice.isVisible(), true);
+    await page.clock.fastForward(4200);
+    await notice.waitFor({ state: 'hidden' });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await buttons.first().click();
+    assert.equal(await notice.evaluate(node => node.getAnimations().length), 0);
+    await page.clock.fastForward(4200);
+    assert.equal(await notice.isHidden(), true);
+    await context.close();
+  });
+
   await check('copied decimals retain their value across boards with opposite separators', async () => {
     const boards = [newBoard('Period'), newBoard('Comma', '', 'pt-BR')];
     boards[0].cards = [newCard({ rows: [newRow('=', '1.234')] })];
